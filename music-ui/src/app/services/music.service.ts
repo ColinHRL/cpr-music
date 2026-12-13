@@ -43,7 +43,6 @@ export class MusicService implements OnDestroy {
 
   // playlistController is responsible for fetching, normalization and scheduling
   private playlistController!: PlaylistController;
-  private playlistHost!: MusicHost;
 
   /** Registers visibility handling so timers can be reconciled when the tab resumes. */
   constructor() {
@@ -63,8 +62,7 @@ export class MusicService implements OnDestroy {
     });
 
     // instantiate playlist controller with an explicit host adapter
-    this.playlistHost = this.createPlaylistHost();
-    this.playlistController = new PlaylistController(this.playlistHost);
+    this.playlistController = new PlaylistController(this.createPlaylistHost());
   }
 
   /** Binds the shared audio element to the service and starts the initial playlist fetch. */
