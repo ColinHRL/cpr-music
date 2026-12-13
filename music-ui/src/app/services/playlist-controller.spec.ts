@@ -103,9 +103,7 @@ describe('PlaylistController', () => {
       setPlaylistRequestSubscription: (value) => {
         playlistRequestSubscription = value;
       },
-      audioStreamController: {
-        getCurrentTime: () => audioCurrentTime,
-      },
+      getAudioCurrentTime: () => audioCurrentTime,
       scheduleCurrentTrackAdvance: (delayMs: number) => {
         scheduledAdvanceDelaysMs.push(delayMs);
       },

@@ -45,9 +45,7 @@ export interface MusicHost {
   setCurrentlyPlayingRemainingMs: (value: number | null) => void;
   getPlaylistRequestVersion: () => number;
   setPlaylistRequestSubscription: (value: Subscription | null) => void;
-  audioStreamController: {
-    getCurrentTime: () => number | null;
-  };
+  getAudioCurrentTime: () => number | null;
   scheduleCurrentTrackAdvance: (ms: number) => void;
   cancelPlaylistRequest: () => void;
 }
@@ -219,7 +217,7 @@ export class PlaylistController {
 
   playNextTrack(): void {
     const playlist = this.host.getPlaylist();
-    const audioCurrentTime = this.host.audioStreamController.getCurrentTime();
+    const audioCurrentTime = this.host.getAudioCurrentTime();
     const currentIndex = playlist.findIndex(
       (t) => t.schedule_id === this.host.getCurrentlyPlaying()?.schedule_id,
     );

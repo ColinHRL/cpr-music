@@ -279,9 +279,7 @@ export class MusicService implements OnDestroy {
       setPlaylistRequestSubscription: (value: Subscription | null) => {
         this.playlistRequestSubscription = value;
       },
-      audioStreamController: {
-        getCurrentTime: () => this.playbackService.getCurrentTime(),
-      },
+      getAudioCurrentTime: () => this.playbackService.getCurrentTime(),
       scheduleCurrentTrackAdvance: (ms: number) => this.scheduleCurrentTrackAdvance(ms),
       cancelPlaylistRequest: () => this.cancelPlaylistRequest(),
     };
