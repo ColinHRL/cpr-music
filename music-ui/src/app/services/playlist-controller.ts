@@ -16,7 +16,7 @@ import {
 
 export interface MusicHost {
   http: {
-    get<T>(url: string): Observable<T>;
+    get(url: string): Observable<Track[]>;
   };
   currentStation: { value: Station };
   playlist: { value: Track[]; next: (p: Track[]) => void };
@@ -59,7 +59,7 @@ export class PlaylistController {
     const stationId = this.host.currentStation.value.id;
 
     this.host.setPlaylistRequestSubscription(
-      this.host.http.get<Track[]>(this.host.currentStation.value.playlistUrl).subscribe({
+      this.host.http.get(this.host.currentStation.value.playlistUrl).subscribe({
         next: (data) => {
           if (!this.isActivePlaylistRequest(requestVersion, stationId)) {
             return;

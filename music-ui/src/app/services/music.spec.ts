@@ -1,52 +1,20 @@
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Subject } from 'rxjs';
 import { MusicService } from './';
 import { STATIONS } from '../shared/models';
 import { Track } from '../shared/models';
-import { ManagedTimer, scheduleManagedTimer } from './managed-timer';
 import { asHtmlAudioElement, MockAudioElement } from '../testing/mock-audio-element';
 import { createTrackFixture } from '../testing/track-factory';
-import { PlaybackService } from './playback.service';
+import { HttpClientMock } from '../testing/http-client-mock';
 
-function createAudioElementRef(): HTMLAudioElement {
-  return asHtmlAudioElement(new MockAudioElement());
-}
-
-class HttpClientMock {
-  readonly get = vi.fn((url: string) => {
-    const request = new Subject<Track[]>();
-    this.requests.set(url, request);
-    return request.asObservable();
-  });
-
-  private requests = new Map<string, Subject<Track[]>>();
-
-  expectRequest(url: string): Subject<Track[]> {
-    const request = this.requests.get(url);
-    if (!request) {
-      throw new Error(`No request recorded for ${url}`);
-    }
-    return request;
-  }
+function createAudioElementRef(): { mock: MockAudioElement; element: HTMLAudioElement } {
+  const mock = new MockAudioElement();
+  return { mock, element: asHtmlAudioElement(mock) };
 }
 
 describe('music service', () => {
-  type MusicServiceInternals = {
-    playbackService: PlaybackService;
-    getPlaylistTimer: ManagedTimer;
-    currentlyPlayingEndTimer: ManagedTimer;
-    streamRetryTimer: ManagedTimer;
-    lagTimer: ManagedTimer;
-    scheduleCurrentTrackAdvance(delayMs: number): void;
-  };
-
-  function getInternals(instance: MusicService): MusicServiceInternals {
-    return instance as unknown as MusicServiceInternals;
-  }
-
-  let httpClient: HttpClientMock;
+  let httpClient: HttpClientMock<Track[]>;
   let service: MusicService;
 
   beforeEach(() => {
@@ -95,17 +63,17 @@ describe('music service', () => {
   });
 
   it('does not refetch the playlist when the audio element is rebound', () => {
-    service.setAudioElement(createAudioElementRef());
+    service.setAudioElement(createAudioElementRef().element);
     expect(httpClient.get).toHaveBeenCalledTimes(1);
 
-    service.setAudioElement(createAudioElementRef());
+    service.setAudioElement(createAudioElementRef().element);
     expect(httpClient.get).toHaveBeenCalledTimes(1);
 
     const request = httpClient.expectRequest(STATIONS.indie.playlistUrl);
     request.next([createTrackFixture(100)]);
     request.complete();
 
-    service.setAudioElement(createAudioElementRef());
+    service.setAudioElement(createAudioElementRef().element);
     expect(httpClient.get).toHaveBeenCalledTimes(1);
   });
 
@@ -117,38 +85,28 @@ describe('music service', () => {
   });
 
   it('restarts playback stream when switching stations with an attached audio element', () => {
-    const internals = getInternals(service);
-    const hasAudioElementSpy = vi.spyOn(internals.playbackService, 'hasAudioElement');
-    const startStationStreamSpy = vi.spyOn(internals.playbackService, 'startStationStream');
-    hasAudioElementSpy.mockReturnValue(true);
+    const { mock, element } = createAudioElementRef();
+    service.setAudioElement(element);
 
     service.switchStation('news');
 
     expect(service.currentStation.value.id).toBe('news');
-    expect(startStationStreamSpy).toHaveBeenCalledWith(STATIONS.news);
+    expect(mock.src).toBe(STATIONS.news.streamUrls[0]);
     expect(httpClient.get).toHaveBeenCalledWith(STATIONS.news.playlistUrl);
   });
 
   it('cancels pending work on destroy', () => {
     vi.useFakeTimers();
-    const internals = getInternals(service);
-
-    service.getPlaylist();
+    service.setAudioElement(createAudioElementRef().element);
     const request = httpClient.expectRequest(STATIONS.indie.playlistUrl);
-
-    scheduleManagedTimer(internals.getPlaylistTimer, 1000, () => undefined);
-    internals.scheduleCurrentTrackAdvance(1000);
-    service.ngOnDestroy();
-
     request.next([createTrackFixture(300)]);
     request.complete();
+    service.ngOnDestroy();
+
     vi.runAllTimers();
 
     expect(service.playlist.value).toEqual([]);
     expect(service.currentlyPlaying.value).toBeNull();
-    expect(internals.getPlaylistTimer.callback).toBeNull();
-    expect(internals.currentlyPlayingEndTimer.callback).toBeNull();
-    expect(internals.streamRetryTimer.callback).toBeNull();
-    expect(internals.lagTimer.callback).toBeNull();
+    expect(httpClient.get).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { Subject, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { createManagedTimer } from './managed-timer';
 import { MusicHost, PlaylistController } from './playlist-controller';
 import { Station, Track } from '../shared/models';
+import { HttpClientMock } from '../testing/http-client-mock';
 
 function createTrack(id: number, overrides: Partial<Track> = {}): Track {
   return {
@@ -39,23 +40,9 @@ function createTrack(id: number, overrides: Partial<Track> = {}): Track {
   };
 }
 
-class HttpClientMock {
-  readonly get = vi.fn(<T>(url: string) => {
-    const s = new Subject<T>();
-    this.requests.set(url, s as Subject<unknown>);
-    return s.asObservable();
-  });
-  private requests = new Map<string, Subject<unknown>>();
-  expectRequest(url: string): Subject<Track[]> {
-    const r = this.requests.get(url);
-    if (!r) throw new Error(`No request for ${url}`);
-    return r as Subject<Track[]>;
-  }
-}
-
 describe('PlaylistController', () => {
   let host: MusicHost;
-  let http: HttpClientMock;
+  let http: HttpClientMock<Track[]>;
   let controller: PlaylistController;
 
   beforeEach(() => {
@@ -68,7 +55,7 @@ describe('PlaylistController', () => {
 
     host = {
       http: {
-        get: http.get as <T>(url: string) => import('rxjs').Observable<T>,
+        get: (url: string) => http.get(url),
       },
       currentStation: { value: station },
       playlist: { value: [], next: vi.fn() },
