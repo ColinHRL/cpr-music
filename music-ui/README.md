@@ -16,6 +16,12 @@ Available scripts
 - npm run build     — production build (dist/)
 - npm run watch     — rebuild on changes (development)
 - npm test          — run unit tests (Vitest)
+- npm run test:ci   — run unit tests once (non-watch)
+- npm run lint      — run oxlint on src/
+- npm run lint:fix  — apply safe lint fixes
+- npm run format    — format TS/HTML/CSS with Prettier
+- npm run format:check — verify formatting
+- npm run check     — format check + lint + test + build
 
 Generating code
 

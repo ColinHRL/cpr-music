@@ -6,12 +6,16 @@ import {
   clearManagedTimer,
   createManagedTimer,
   ManagedTimer,
-  reconcileManagedTimer,
   scheduleManagedTimer,
 } from './managed-timer';
 import { Station, StationId, STATIONS } from '../shared/models/stations';
 import { Track } from '../shared/models/track';
-import { normalizePlaylist, getTrackEndTimeMs, getTrackEndTimeFromNowMs, parseMountainTime } from './playlist-utils';
+import {
+  normalizePlaylist,
+  getTrackEndTimeMs,
+  getTrackEndTimeFromNowMs,
+  parseMountainTime,
+} from './playlist-utils';
 import { PlaylistController } from './playlist-controller';
 
 @Injectable({
@@ -73,7 +77,9 @@ export class MusicService implements OnDestroy {
     });
 
     // instantiate playlist controller (delegates playlist fetching and scheduling)
-    this.playlistController = new PlaylistController(this as unknown as import('./playlist-controller').MusicHost);
+    this.playlistController = new PlaylistController(
+      this as unknown as import('./playlist-controller').MusicHost,
+    );
   }
 
   /** Binds the shared audio element to the service and starts the initial playlist fetch. */
@@ -103,10 +109,7 @@ export class MusicService implements OnDestroy {
       this.playbackService
         .play()
         ?.then(() => {
-          if (
-            this.playbackRequestId !== playbackRequestId ||
-            this.playbackService.isPaused()
-          ) {
+          if (this.playbackRequestId !== playbackRequestId || this.playbackService.isPaused()) {
             return;
           }
 
@@ -145,21 +148,14 @@ export class MusicService implements OnDestroy {
   /** Jumps playback to a known track position and re-arms the auto-advance timer. */
   seekToTrack(scheduleId: number): void {
     const track = this.playlist.value.find((t) => t.schedule_id === scheduleId);
-    if (
-      track &&
-      this.playbackService.hasAudioElement() &&
-      track.audioStartPosition !== undefined
-    ) {
+    if (track && this.playbackService.hasAudioElement() && track.audioStartPosition !== undefined) {
       const audioStartPosition = track.audioStartPosition;
       const playbackRequestId = ++this.playbackRequestId;
       this.playbackService.setCurrentTime(audioStartPosition);
       this.playbackService
         .play()
         ?.then(() => {
-          if (
-            this.playbackRequestId !== playbackRequestId ||
-            this.playbackService.isPaused()
-          ) {
+          if (this.playbackRequestId !== playbackRequestId || this.playbackService.isPaused()) {
             return;
           }
 
@@ -311,11 +307,10 @@ export class MusicService implements OnDestroy {
     const trackEndTimeMs = getTrackEndTimeMs(track, this.retryDelayMs);
     const baseTimeUntilNextTrack = trackEndTimeMs - now;
 
-        this.lastPollingTimestamp = Date.now();
-        this.scheduleNextPoll(baseTimeUntilNextTrack);
+    this.lastPollingTimestamp = Date.now();
+    this.scheduleNextPoll(baseTimeUntilNextTrack);
     return 0;
   }
-
 
   /** Schedules when the service should attempt to advance playback to the next track. */
   private scheduleCurrentTrackAdvance(delayMs: number): void {

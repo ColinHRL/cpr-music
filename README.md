@@ -20,6 +20,11 @@ Tests
 - cd music-ui
 - npm test
 
+Quality check (pre-PR)
+
+- cd music-ui
+- npm run check
+
 Project layout
 
 - music-ui/: Angular 21 UI app (source, tests, config)

@@ -1,5 +1,5 @@
 <div class="track-list">
-  <h2>Track List</h2>
+  <h2>Recently played</h2>
   @if (tracklist() && tracklist().length > 0) {
     <ul>
       @for (track of tracklist(); track track.schedule_id) {
@@ -43,6 +43,7 @@
               target="_blank"
               rel="noopener noreferrer"
               title="Search on Spotify"
+              aria-label="Search {{ track.title }} by {{ track.artist }} on Spotify"
               class="stream-icon spotify"
             >
               <svg viewBox="0 0 496 512" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
@@ -56,6 +57,7 @@
               target="_blank"
               rel="noopener noreferrer"
               title="Search on Apple Music"
+              aria-label="Search {{ track.title }} by {{ track.artist }} on Apple Music"
               class="stream-icon apple"
             >
               <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
@@ -69,6 +71,7 @@
               target="_blank"
               rel="noopener noreferrer"
               title="Search on YouTube Music"
+              aria-label="Search {{ track.title }} by {{ track.artist }} on YouTube Music"
               class="stream-icon youtube"
             >
               <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
@@ -82,6 +85,7 @@
               target="_blank"
               rel="noopener noreferrer"
               title="Search on Amazon Music"
+              aria-label="Search {{ track.title }} by {{ track.artist }} on Amazon Music"
               class="stream-icon amazon"
             >
               <svg viewBox="0 0 448 512" xmlns="http://www.w3.org/2000/svg" fill="currentColor">

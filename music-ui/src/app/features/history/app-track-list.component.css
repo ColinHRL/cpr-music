@@ -32,6 +32,10 @@
   gap: 0.75rem;
 }
 
+.track-list li:focus-within {
+  border-color: #f06f37;
+}
+
 .track-list li:last-child {
   margin-bottom: 0;
 }
@@ -112,6 +116,34 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.stream-icon:focus-visible,
+.play-btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+  opacity: 1;
+}
+
+@media (max-width: 767px) {
+  .track-list {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .track-list li {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .track-info {
+    flex: 1 1 calc(100% - 3rem);
+    white-space: normal;
+  }
+
+  .streaming-links {
+    width: 100%;
+    margin: 0.25rem 0 0 2.75rem;
+  }
 }
 
 .no-tracks {

@@ -51,9 +51,25 @@ describe('playlist-utils', () => {
   });
 
   it('normalizes playlist entries and sorts newest-first', () => {
-    const t1 = createTrack(1, { date: '2026-01-01', time: '10:00:00', title: '', line_2: 'Title A', artist: '' });
-    const t2 = createTrack(2, { date: '2026-01-01', time: '11:00:00', title: 'Title B', artist: 'Artist B' });
-    const t3 = createTrack(3, { date: '2026-01-02', time: '09:00:00', title: '', line_2: 'Title C' });
+    const t1 = createTrack(1, {
+      date: '2026-01-01',
+      time: '10:00:00',
+      title: '',
+      line_2: 'Title A',
+      artist: '',
+    });
+    const t2 = createTrack(2, {
+      date: '2026-01-01',
+      time: '11:00:00',
+      title: 'Title B',
+      artist: 'Artist B',
+    });
+    const t3 = createTrack(3, {
+      date: '2026-01-02',
+      time: '09:00:00',
+      title: '',
+      line_2: 'Title C',
+    });
 
     const normalized = normalizePlaylist([t1, t2, t3]);
     // newest (t3) should be first
@@ -72,7 +88,9 @@ describe('playlist-utils', () => {
 
     const missingRuntime = createTrack(11, { runtime: '' });
     const fallbackEnd = getTrackEndTimeMs(missingRuntime, 5000);
-    expect(fallbackEnd - parseMountainTime(missingRuntime.date, missingRuntime.time).getTime()).toBe(5000);
+    expect(
+      fallbackEnd - parseMountainTime(missingRuntime.date, missingRuntime.time).getTime(),
+    ).toBe(5000);
 
     expect(getTrackEndTimeFromNowMs(t, 5000)).toBe(getTrackRuntimeMs(t));
     expect(getTrackEndTimeFromNowMs(missingRuntime, 5000)).toBe(5000);

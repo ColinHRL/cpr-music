@@ -1,6 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
-import { ManagedTimer, scheduleManagedTimer, clearManagedTimer, reconcileManagedTimer } from './managed-timer';
+import {
+  ManagedTimer,
+  scheduleManagedTimer,
+  clearManagedTimer,
+  reconcileManagedTimer,
+} from './managed-timer';
 import { Track } from '../shared/models/track';
 import { Station, StationId } from '../shared/models/stations';
 import {
@@ -12,7 +17,9 @@ import {
 
 export interface MusicHost {
   http: HttpClient;
-  currentStation: { value: Station } & { next: (s: Station) => void } & { subscribe?: (fn: any) => void };
+  currentStation: { value: Station } & { next: (s: Station) => void } & {
+    subscribe?: (fn: any) => void;
+  };
   playlist: { value: Track[]; next: (p: Track[]) => void };
   currentlyPlaying: { value: Track | null; next: (t: Track | null) => void };
   timeUntilNextPollMs: { next: (n: number | null) => void };
@@ -83,7 +90,10 @@ export class PlaylistController {
   }
 
   private isActivePlaylistRequest(requestVersion: number, stationId: StationId): boolean {
-    return this.host.playlistRequestVersion === requestVersion && this.host.currentStation.value.id === stationId;
+    return (
+      this.host.playlistRequestVersion === requestVersion &&
+      this.host.currentStation.value.id === stationId
+    );
   }
 
   private handlePlaylistSuccess(data: Track[]): void {
@@ -114,7 +124,9 @@ export class PlaylistController {
         return;
       }
 
-      console.log(`[Music] Now playing "${playableTracks[0].title}" by ${playableTracks[0].artist}`);
+      console.log(
+        `[Music] Now playing "${playableTracks[0].title}" by ${playableTracks[0].artist}`,
+      );
       this.setupNewTrackAndScheduleNextPoll(playableTracks[0]);
       this.host.playlist.next(playableTracks);
       const now = Date.now();

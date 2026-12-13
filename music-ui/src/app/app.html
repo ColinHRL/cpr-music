@@ -1,4 +1,4 @@
-<nav class="app-navbar">
+<nav class="app-navbar" aria-label="CPR stations">
   <div class="cpr-header">
     <a class="app-title" [href]="currentStation().siteUrl" target="_blank" rel="noopener noreferrer"
       >CPR</a
@@ -13,6 +13,7 @@
       <button
         class="station-button"
         [class.active]="currentStation().id === 'indie'"
+        [attr.aria-pressed]="currentStation().id === 'indie'"
         (click)="switchStation('indie')"
       >
         Indie
@@ -20,6 +21,7 @@
       <button
         class="station-button"
         [class.active]="currentStation().id === 'classical'"
+        [attr.aria-pressed]="currentStation().id === 'classical'"
         (click)="switchStation('classical')"
       >
         Classical
@@ -27,6 +29,7 @@
       <button
         class="station-button"
         [class.active]="currentStation().id === 'news'"
+        [attr.aria-pressed]="currentStation().id === 'news'"
         (click)="switchStation('news')"
       >
         News
@@ -41,16 +44,15 @@
     >
   </div>
 </nav>
-<hr />
 <main class="app-container">
   <div class="player-section">
     @if (currentlyPlaying()?.title && currentlyPlaying()?.artist) {
-    <div class="song">
-      <span class="title">{{ currentlyPlaying()?.title }}</span>
-    </div>
-    <div class="artist">{{ currentlyPlaying()?.artist }}</div>
+      <div class="song">
+        <h1 class="title">{{ currentlyPlaying()?.title }}</h1>
+      </div>
+      <p class="artist">{{ currentlyPlaying()?.artist }}</p>
     } @else {
-    <div>{{ currentlyPlaying()?.line_1 }}</div>
+      <div>{{ currentlyPlaying()?.line_1 }}</div>
     }
 
     <app-audio-player></app-audio-player>

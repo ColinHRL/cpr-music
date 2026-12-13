@@ -1,4 +1,4 @@
-# Angular specific
+# Angular / build output
 /dist/
 /out-tsc/
 /tmp/
@@ -7,10 +7,16 @@
 /.angular/
 .angular/
 
-# Node modules and dependency files
+# Workspace app build output
+/music-ui/dist/
+/music-ui/out-tsc/
+/music-ui/tmp/
+/music-ui/coverage/
+/music-ui/.angular/
+
+# Dependencies
 /node_modules/
-/package-lock.json
-/yarn.lock
+/music-ui/node_modules/
 
 # Environment files
 /.env
