@@ -5,6 +5,7 @@ import { MusicHost, PlaylistController } from './playlist-controller';
 import { Station, Track } from '../shared/models';
 import { HttpClientMock } from '../testing/http-client-mock';
 import { PLAYLIST_MAX_RETRIES, PLAYLIST_RETRY_DELAY_MS } from './polling-config';
+import { parseMountainTime } from './playlist-utils';
 
 function createTrack(id: number, overrides: Partial<Track> = {}): Track {
   return {
@@ -217,16 +218,15 @@ describe('PlaylistController', () => {
 
   it('promotes the track when lag-compensation completes', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 0, 1, 12, 10, 0));
 
     controller.getPlaylist();
     const initialRequest = http.expectRequest('u1');
-    initialRequest.next([
-      createTrack(400, {
-        date: '2026-01-01',
-        time: '12:00:00',
-      }),
-    ]);
+    const initialTrack = createTrack(400, {
+      date: '2026-01-01',
+      time: '12:00:00',
+    });
+    vi.setSystemTime(parseMountainTime(initialTrack.date, initialTrack.time).getTime());
+    initialRequest.next([initialTrack]);
     initialRequest.complete();
 
     controller.getPlaylist();
@@ -235,6 +235,7 @@ describe('PlaylistController', () => {
       date: '2026-01-01',
       time: '12:05:00',
     });
+    vi.setSystemTime(parseMountainTime(laggedTrack.date, laggedTrack.time).getTime() + 300_000);
     nextRequest.next([laggedTrack]);
     nextRequest.complete();
 
