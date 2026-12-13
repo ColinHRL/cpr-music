@@ -18,6 +18,7 @@ import { PLAYLIST_MAX_RETRIES, PLAYLIST_RETRY_DELAY_MS } from './polling-config'
   providedIn: 'root',
 })
 export class MusicService implements OnDestroy {
+  private static readonly logPrefix = '[Music]';
   private readonly http = inject(HttpClient);
   private readonly currentStationSubject: BehaviorSubject<Station> = new BehaviorSubject<Station>(
     STATIONS.indie,
@@ -114,7 +115,7 @@ export class MusicService implements OnDestroy {
           }
         })
         .catch((err) => {
-          console.error('Failed to resume playback:', err);
+          console.error(`${MusicService.logPrefix} Failed to resume playback:`, err);
         });
       return;
     }
@@ -152,7 +153,7 @@ export class MusicService implements OnDestroy {
           this.scheduleCurrentTrackAdvance(timeoutMs);
         })
         .catch((err) => {
-          console.error('Failed to play track:', err);
+          console.error(`${MusicService.logPrefix} Failed to play track:`, err);
         });
     }
   }
@@ -176,7 +177,9 @@ export class MusicService implements OnDestroy {
       return;
     }
 
-    console.log(`[Music] Switching station from ${this.currentStationSubject.value.id} to ${id}`);
+    console.log(
+      `${MusicService.logPrefix} Switching station from ${this.currentStationSubject.value.id} to ${id}`,
+    );
     this.playbackRequestId++;
     this.resetServiceState();
 

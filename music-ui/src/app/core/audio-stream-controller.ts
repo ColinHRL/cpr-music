@@ -14,6 +14,7 @@ interface AudioStreamControllerOptions {
 }
 
 export class AudioStreamController {
+  private static readonly logPrefix = '[Audio]';
   private static readonly mediaErrorAborted = 1;
   private static readonly mediaErrorNetwork = 2;
   private static readonly mediaErrorDecode = 3;
@@ -83,7 +84,7 @@ export class AudioStreamController {
     this.audioElement.src = initialStreamUrl;
     this.audioElement.load();
     this.audioElement.play().catch((err) => {
-      console.error('Failed to start new station stream:', err);
+      console.error(`${AudioStreamController.logPrefix} Failed to start new station stream:`, err);
     });
   }
 
@@ -122,7 +123,7 @@ export class AudioStreamController {
     audio.addEventListener(
       'error',
       (e) => {
-        console.error('Audio error:', e);
+        console.error(`${AudioStreamController.logPrefix} Audio error:`, e);
         this.handleAudioError(audio);
       },
       { signal },
@@ -131,7 +132,7 @@ export class AudioStreamController {
     audio.addEventListener(
       'stalled',
       () => {
-        console.warn('Audio stream stalled');
+        console.warn(`${AudioStreamController.logPrefix} Audio stream stalled`);
         this.retryStream(audio);
       },
       { signal },
@@ -140,7 +141,7 @@ export class AudioStreamController {
     audio.addEventListener(
       'loadeddata',
       () => {
-        console.log('Audio loaded successfully');
+        console.log(`${AudioStreamController.logPrefix} Audio loaded successfully`);
         this.handleStreamRecovered();
       },
       { signal },
@@ -162,7 +163,7 @@ export class AudioStreamController {
       return;
     }
 
-    console.error(`Audio error: ${errorMessage}`);
+    console.error(`${AudioStreamController.logPrefix} Audio error: ${errorMessage}`);
     this.options.setAudioError(errorMessage);
     this.retryStream(audio);
   }
@@ -180,7 +181,7 @@ export class AudioStreamController {
     }
 
     if (this.audioRetryCount >= this.maxAudioRetries) {
-      console.error('Max audio retries reached');
+      console.error(`${AudioStreamController.logPrefix} Max audio retries reached`);
       this.options.setAudioError('Unable to connect to stream. Please try again later.');
       return;
     }
@@ -190,7 +191,7 @@ export class AudioStreamController {
     const delay = this.audioRetryDelay * Math.pow(2, this.audioRetryCount - 1);
 
     console.log(
-      `Retrying stream (attempt ${this.audioRetryCount}/${this.maxAudioRetries}) in ${delay}ms`,
+      `${AudioStreamController.logPrefix} Retrying stream (attempt ${this.audioRetryCount}/${this.maxAudioRetries}) in ${delay}ms`,
     );
     this.options.setAudioError(
       `Reconnecting... (attempt ${this.audioRetryCount}/${this.maxAudioRetries})`,
@@ -201,7 +202,7 @@ export class AudioStreamController {
       this.currentStreamIndex = (this.currentStreamIndex + 1) % streamUrls.length;
       const newUrl = streamUrls[this.currentStreamIndex];
 
-      console.log(`Switching to stream: ${newUrl}`);
+      console.log(`${AudioStreamController.logPrefix} Switching to stream: ${newUrl}`);
       audio.src = newUrl;
       audio.load();
 
@@ -236,7 +237,9 @@ export class AudioStreamController {
   private getAudioErrorMessage(errorCode: number | undefined): string | null {
     switch (errorCode) {
       case AudioStreamController.mediaErrorAborted:
-        console.warn('Ignoring aborted audio request during stream transition');
+        console.warn(
+          `${AudioStreamController.logPrefix} Ignoring aborted audio request during stream transition`,
+        );
         return null;
       case AudioStreamController.mediaErrorNetwork:
         return 'Network error';
