@@ -3,13 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioStreamController } from './audio-stream-controller';
 import { createManagedTimer } from '../services/managed-timer';
 import { Station } from '../shared/models/stations';
-import { asHtmlAudioElement, MockAudioElement } from '../testing/mock-audio-element';
+import { createMockAudioElementRef } from '../testing/mock-audio-element';
 import { createTrackFixture } from '../testing/track-factory';
-
-function createAudioElementRef(): { mock: MockAudioElement; element: HTMLAudioElement } {
-  const mock = new MockAudioElement();
-  return { mock, element: asHtmlAudioElement(mock) };
-}
 
 function createStation(streamUrls: string[]): Station {
   return {
@@ -46,7 +41,7 @@ describe('audio stream controller', () => {
       getPlaylist: () => playlist,
       setPlaylist,
     });
-    const { element: audio } = createAudioElementRef();
+    const { element: audio } = createMockAudioElementRef();
 
     controller.setAudioElement(audio);
     audio.dispatchEvent(new Event('stalled'));
@@ -81,7 +76,7 @@ describe('audio stream controller', () => {
       getPlaylist: () => playlist,
       setPlaylist,
     });
-    const { element: audio } = createAudioElementRef();
+    const { element: audio } = createMockAudioElementRef();
 
     controller.setAudioElement(audio);
     audio.dispatchEvent(new Event('stalled'));
@@ -114,7 +109,7 @@ describe('audio stream controller', () => {
       getPlaylist: () => [],
       setPlaylist: vi.fn(),
     });
-    const { mock, element: audio } = createAudioElementRef();
+    const { mock, element: audio } = createMockAudioElementRef();
 
     controller.setAudioElement(audio);
     mock.error = { code: 1 };
@@ -138,7 +133,7 @@ describe('audio stream controller', () => {
       getPlaylist: () => [],
       setPlaylist: vi.fn(),
     });
-    const { mock, element: audio } = createAudioElementRef();
+    const { mock, element: audio } = createMockAudioElementRef();
 
     controller.setAudioElement(audio);
     controller.startStationStream(createStation([]));

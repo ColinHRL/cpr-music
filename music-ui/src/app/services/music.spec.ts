@@ -4,14 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MusicService } from './';
 import { STATIONS } from '../shared/models';
 import { Track } from '../shared/models';
-import { asHtmlAudioElement, MockAudioElement } from '../testing/mock-audio-element';
+import { createMockAudioElementRef } from '../testing/mock-audio-element';
 import { createTrackFixture } from '../testing/track-factory';
 import { HttpClientMock } from '../testing/http-client-mock';
-
-function createAudioElementRef(): { mock: MockAudioElement; element: HTMLAudioElement } {
-  const mock = new MockAudioElement();
-  return { mock, element: asHtmlAudioElement(mock) };
-}
 
 describe('music service', () => {
   let httpClient: HttpClientMock<Track[]>;
@@ -63,17 +58,17 @@ describe('music service', () => {
   });
 
   it('does not refetch the playlist when the audio element is rebound', () => {
-    service.setAudioElement(createAudioElementRef().element);
+    service.setAudioElement(createMockAudioElementRef().element);
     expect(httpClient.get).toHaveBeenCalledTimes(1);
 
-    service.setAudioElement(createAudioElementRef().element);
+    service.setAudioElement(createMockAudioElementRef().element);
     expect(httpClient.get).toHaveBeenCalledTimes(1);
 
     const request = httpClient.expectRequest(STATIONS.indie.playlistUrl);
     request.next([createTrackFixture(100)]);
     request.complete();
 
-    service.setAudioElement(createAudioElementRef().element);
+    service.setAudioElement(createMockAudioElementRef().element);
     expect(httpClient.get).toHaveBeenCalledTimes(1);
   });
 
@@ -85,7 +80,7 @@ describe('music service', () => {
   });
 
   it('restarts playback stream when switching stations with an attached audio element', () => {
-    const { mock, element } = createAudioElementRef();
+    const { mock, element } = createMockAudioElementRef();
     service.setAudioElement(element);
 
     service.switchStation('news');
@@ -97,7 +92,7 @@ describe('music service', () => {
 
   it('cancels pending work on destroy', () => {
     vi.useFakeTimers();
-    service.setAudioElement(createAudioElementRef().element);
+    service.setAudioElement(createMockAudioElementRef().element);
     const request = httpClient.expectRequest(STATIONS.indie.playlistUrl);
     request.next([createTrackFixture(300)]);
     request.complete();

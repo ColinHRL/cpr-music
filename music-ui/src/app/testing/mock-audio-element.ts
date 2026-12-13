@@ -25,3 +25,11 @@ export class MockAudioElement extends EventTarget {
 export function asHtmlAudioElement(mock: MockAudioElement): HTMLAudioElement {
   return mock as unknown as HTMLAudioElement;
 }
+
+export function createMockAudioElementRef(): {
+  mock: MockAudioElement;
+  element: HTMLAudioElement;
+} {
+  const mock = new MockAudioElement();
+  return { mock, element: asHtmlAudioElement(mock) };
+}
