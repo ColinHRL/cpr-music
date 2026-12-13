@@ -236,11 +236,13 @@ export class MusicService implements OnDestroy {
   private createPlaylistHost(): MusicHost {
     return {
       http: this.http,
-      currentStation: this.currentStationSubject,
-      playlist: this.playlistSubject,
-      currentlyPlaying: this.currentlyPlayingSubject,
-      timeUntilNextPollMs: this.timeUntilNextPollMsSubject,
-      audioError: this.audioErrorSubject,
+      getCurrentStation: () => this.currentStationSubject.value,
+      getPlaylist: () => this.playlistSubject.value,
+      setPlaylist: (playlist: Track[]) => this.playlistSubject.next(playlist),
+      getCurrentlyPlaying: () => this.currentlyPlayingSubject.value,
+      setCurrentlyPlaying: (track: Track | null) => this.currentlyPlayingSubject.next(track),
+      setTimeUntilNextPollMs: (value: number | null) => this.timeUntilNextPollMsSubject.next(value),
+      setAudioError: (message: string | null) => this.audioErrorSubject.next(message),
       getPlaylistTimer: this.getPlaylistTimer,
       currentlyPlayingEndTimer: this.currentlyPlayingEndTimer,
       lagTimer: this.lagTimer,

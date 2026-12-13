@@ -44,10 +44,19 @@ describe('PlaylistController', () => {
   let host: MusicHost;
   let http: HttpClientMock<Track[]>;
   let controller: PlaylistController;
+  let station: Station;
+  let playlist: Track[];
+  let currentlyPlaying: Track | null;
+  let setPlaylistCalls: Track[][];
+  let setCurrentlyPlayingCalls: Array<Track | null>;
 
   beforeEach(() => {
     http = new HttpClientMock();
-    const station = { id: 'indie', playlistUrl: 'u1' } as Station;
+    station = { id: 'indie', playlistUrl: 'u1' } as Station;
+    playlist = [];
+    currentlyPlaying = null;
+    setPlaylistCalls = [];
+    setCurrentlyPlayingCalls = [];
     let lastPollingTimestamp: number | null = null;
     let retryCount = 0;
     let playlistRequestVersion = 0;
@@ -57,11 +66,19 @@ describe('PlaylistController', () => {
       http: {
         get: (url: string) => http.get(url),
       },
-      currentStation: { value: station },
-      playlist: { value: [], next: vi.fn() },
-      currentlyPlaying: { value: null, next: vi.fn() },
-      timeUntilNextPollMs: { next: vi.fn() },
-      audioError: { next: vi.fn() },
+      getCurrentStation: () => station,
+      getPlaylist: () => playlist,
+      setPlaylist: (nextPlaylist: Track[]) => {
+        setPlaylistCalls.push(nextPlaylist);
+        playlist = nextPlaylist;
+      },
+      getCurrentlyPlaying: () => currentlyPlaying,
+      setCurrentlyPlaying: (track: Track | null) => {
+        setCurrentlyPlayingCalls.push(track);
+        currentlyPlaying = track;
+      },
+      setTimeUntilNextPollMs: vi.fn(),
+      setAudioError: vi.fn(),
       getPlaylistTimer: createManagedTimer(),
       currentlyPlayingEndTimer: createManagedTimer(),
       lagTimer: createManagedTimer(),
@@ -108,9 +125,9 @@ describe('PlaylistController', () => {
     req.next([t]);
     req.complete();
 
-    expect(host.playlist.next).toHaveBeenCalled();
-    expect(host.currentlyPlaying.next).toHaveBeenCalled();
-    const passed = vi.mocked(host.playlist.next).mock.calls[0][0];
+    expect(setPlaylistCalls.length).toBeGreaterThan(0);
+    expect(setCurrentlyPlayingCalls.length).toBeGreaterThan(0);
+    const passed = setPlaylistCalls[0];
     expect(Array.isArray(passed)).toBe(true);
     expect(passed[0].schedule_id).toBe(100);
   });
@@ -122,7 +139,7 @@ describe('PlaylistController', () => {
 
     // simulate station switch / cancel
     host.cancelPlaylistRequest();
-    host.currentStation.value = { id: 'classical', playlistUrl: 'u2' } as Station;
+    station = { id: 'classical', playlistUrl: 'u2' } as Station;
 
     // second request (new current station)
     controller.getPlaylist();
@@ -132,14 +149,14 @@ describe('PlaylistController', () => {
     req1.next([createTrack(1, { title: 'Old' })]);
     req1.complete();
 
-    expect(host.playlist.next).not.toHaveBeenCalled();
+    expect(setPlaylistCalls).toHaveLength(0);
 
     // now respond to the fresh request - should be processed
     req2.next([createTrack(2, { title: 'New' })]);
     req2.complete();
 
-    expect(host.playlist.next).toHaveBeenCalled();
-    const passed = vi.mocked(host.playlist.next).mock.calls[0][0];
+    expect(setPlaylistCalls.length).toBeGreaterThan(0);
+    const passed = setPlaylistCalls[0];
     expect(passed[0].schedule_id).toBe(2);
   });
 

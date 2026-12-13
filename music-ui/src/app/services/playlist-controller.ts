@@ -18,11 +18,13 @@ export interface MusicHost {
   http: {
     get(url: string): Observable<Track[]>;
   };
-  currentStation: { value: Station };
-  playlist: { value: Track[]; next: (p: Track[]) => void };
-  currentlyPlaying: { value: Track | null; next: (t: Track | null) => void };
-  timeUntilNextPollMs: { next: (n: number | null) => void };
-  audioError: { next: (s: string | null) => void };
+  getCurrentStation: () => Station;
+  getPlaylist: () => Track[];
+  setPlaylist: (playlist: Track[]) => void;
+  getCurrentlyPlaying: () => Track | null;
+  setCurrentlyPlaying: (track: Track | null) => void;
+  setTimeUntilNextPollMs: (value: number | null) => void;
+  setAudioError: (message: string | null) => void;
   getPlaylistTimer: ManagedTimer;
   currentlyPlayingEndTimer: ManagedTimer;
   lagTimer: ManagedTimer;
@@ -53,13 +55,13 @@ export class PlaylistController {
 
   getPlaylist(): void {
     clearManagedTimer(this.host.getPlaylistTimer);
-    this.host.timeUntilNextPollMs.next(null);
+    this.host.setTimeUntilNextPollMs(null);
     this.host.cancelPlaylistRequest();
     const requestVersion = this.host.getPlaylistRequestVersion();
-    const stationId = this.host.currentStation.value.id;
+    const stationId = this.host.getCurrentStation().id;
 
     this.host.setPlaylistRequestSubscription(
-      this.host.http.get(this.host.currentStation.value.playlistUrl).subscribe({
+      this.host.http.get(this.host.getCurrentStation().playlistUrl).subscribe({
         next: (data) => {
           if (!this.isActivePlaylistRequest(requestVersion, stationId)) {
             return;
@@ -83,7 +85,7 @@ export class PlaylistController {
   private isActivePlaylistRequest(requestVersion: number, stationId: StationId): boolean {
     return (
       this.host.getPlaylistRequestVersion() === requestVersion &&
-      this.host.currentStation.value.id === stationId
+      this.host.getCurrentStation().id === stationId
     );
   }
 
@@ -103,7 +105,7 @@ export class PlaylistController {
       return;
     }
 
-    if (this.host.playlist.value.length === 0) {
+    if (this.host.getPlaylist().length === 0) {
       for (let i = 1; i < normalizedTracks.length; i++) {
         normalizedTracks[i].canPlay = false;
       }
@@ -119,7 +121,7 @@ export class PlaylistController {
         `[Music] Now playing "${playableTracks[0].title}" by ${playableTracks[0].artist}`,
       );
       this.setupNewTrackAndScheduleNextPoll(playableTracks[0]);
-      this.host.playlist.next(playableTracks);
+      this.host.setPlaylist(playableTracks);
       const now = Date.now();
       const trackEndTimeMs = getTrackEndTimeMs(playableTracks[0], this.host.getRetryDelayMs());
       const baseTimeUntilNextTrack = trackEndTimeMs - now;
@@ -128,13 +130,14 @@ export class PlaylistController {
       return;
     }
 
-    const isNewTrack = this.host.playlist.value[0].schedule_id !== latestTrack.schedule_id;
-    const playlist = this.host.playlist.value.slice();
+    const currentPlaylist = this.host.getPlaylist();
+    const isNewTrack = currentPlaylist[0].schedule_id !== latestTrack.schedule_id;
+    const playlist = currentPlaylist.slice();
     if (isNewTrack) {
       console.log(`[Music] Now playing "${latestTrack.title}" by ${latestTrack.artist}`);
       const lagTimeMs = this.setupNewTrackAndScheduleNextPoll(latestTrack);
       playlist.unshift(latestTrack);
-      this.host.playlist.next(playlist);
+      this.host.setPlaylist(playlist);
       this.host.scheduleCurrentTrackAdvance(lagTimeMs);
       return;
     }
@@ -157,12 +160,12 @@ export class PlaylistController {
     }
 
     console.error('[Music] Playlist fetch retries exhausted; surfacing user-facing error');
-    this.host.audioError.next('Unable to fetch playlist. Please refresh the page.');
+    this.host.setAudioError('Unable to fetch playlist. Please refresh the page.');
   }
 
   private scheduleNextPoll(delayMs: number): void {
     const safeDelayMs = Math.max(0, delayMs);
-    this.host.timeUntilNextPollMs.next(safeDelayMs);
+    this.host.setTimeUntilNextPollMs(safeDelayMs);
     scheduleManagedTimer(this.host.getPlaylistTimer, safeDelayMs, () => {
       this.getPlaylist();
     });
@@ -171,7 +174,8 @@ export class PlaylistController {
   private setupNewTrackAndScheduleNextPoll(track: Track): number {
     track.clientStartTime = Date.now();
     track.canPlay = true;
-    if (this.host.getLastPollingTimestamp() && this.host.playlist.value[0]) {
+    const currentPlaylist = this.host.getPlaylist();
+    if (this.host.getLastPollingTimestamp() && currentPlaylist[0]) {
       const lagCompensationDelayMs = this.scheduleLagCompensationIfNeeded(track);
       if (lagCompensationDelayMs !== null) {
         return lagCompensationDelayMs;
@@ -180,7 +184,7 @@ export class PlaylistController {
       this.updatePreviousTrackTiming(track);
     } else {
       track.audioStartPosition = 0;
-      this.host.currentlyPlaying.next(track);
+      this.host.setCurrentlyPlaying(track);
     }
 
     const now = Date.now();
@@ -207,7 +211,7 @@ export class PlaylistController {
     scheduleManagedTimer(this.host.lagTimer, timeDiffMs, () => {
       this.setupNewTrackAndScheduleNextPoll(track);
       // Re-emit so the template picks up audioStartPosition now that it's been set
-      this.host.playlist.next(this.host.playlist.value.slice());
+      this.host.setPlaylist(this.host.getPlaylist().slice());
     });
 
     return timeDiffMs;
@@ -230,9 +234,9 @@ export class PlaylistController {
   }
 
   private findPreviousTrack(track: Track): Track | undefined {
-    return track.schedule_id === this.host.playlist.value[0].schedule_id
-      ? this.host.playlist.value[1]
-      : this.host.playlist.value[0];
+    return track.schedule_id === this.host.getPlaylist()[0].schedule_id
+      ? this.host.getPlaylist()[1]
+      : this.host.getPlaylist()[0];
   }
 
   private updateTrackRuntimeFromAudioPositions(track: Track): void {
@@ -250,10 +254,10 @@ export class PlaylistController {
   }
 
   public playNextTrack(): void {
-    const playlist = this.host.playlist.value;
+    const playlist = this.host.getPlaylist();
     const audioCurrentTime = this.host.audioStreamController.getCurrentTime();
     const currentIndex = playlist.findIndex(
-      (t) => t.schedule_id === this.host.currentlyPlaying.value?.schedule_id,
+      (t) => t.schedule_id === this.host.getCurrentlyPlaying()?.schedule_id,
     );
     if (currentIndex > 0) {
       const nextTrack = playlist[currentIndex - 1];
@@ -263,7 +267,7 @@ export class PlaylistController {
         nextTrack.canPlay &&
         audioCurrentTime >= nextTrack.audioStartPosition
       ) {
-        this.host.currentlyPlaying.next(nextTrack);
+        this.host.setCurrentlyPlaying(nextTrack);
         const timeoutMs = getTrackEndTimeFromNowMs(nextTrack, this.host.getRetryDelayMs());
         this.host.setCurrentlyPlayingRemainingMs(null);
         this.host.scheduleCurrentTrackAdvance(timeoutMs);
