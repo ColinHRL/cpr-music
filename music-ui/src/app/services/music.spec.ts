@@ -5,6 +5,7 @@ import { Subject } from 'rxjs';
 import { MusicService } from './';
 import { STATIONS } from '../shared/models';
 import { Track } from '../shared/models';
+import { scheduleManagedTimer } from './managed-timer';
 
 class MockAudioElement extends EventTarget {
   src = '';
@@ -168,7 +169,7 @@ describe('music service', () => {
     service.getPlaylist();
     const request = httpClient.expectRequest(STATIONS.indie.playlistUrl);
 
-    service['scheduleNextPoll'](1000);
+    scheduleManagedTimer(service['getPlaylistTimer'], 1000, () => undefined);
     service['scheduleCurrentTrackAdvance'](1000);
     service.ngOnDestroy();
 

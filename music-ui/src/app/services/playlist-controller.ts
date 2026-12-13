@@ -178,48 +178,12 @@ export class PlaylistController {
     track.clientStartTime = Date.now();
     track.canPlay = true;
     if (this.host.lastPollingTimestamp && this.host.playlist.value[0]) {
-      const apiStartTime = parseMountainTime(track.date, track.time).getTime();
-      const timeDiffMs = Date.now() - apiStartTime;
-      if (
-        timeDiffMs > 0 &&
-        !this.host.lagTimer.callback &&
-        !this.host.lagCompensatedTrackIds.has(track.schedule_id)
-      ) {
-        this.host.lagCompensatedTrackIds.add(track.schedule_id);
-        scheduleManagedTimer(this.host.lagTimer, timeDiffMs, () => {
-          this.setupNewTrackAndScheduleNextPoll(track);
-          // Re-emit so the template picks up audioStartPosition now that it's been set
-          this.host.playlist.next(this.host.playlist.value.slice());
-        });
-        return timeDiffMs;
+      const lagCompensationDelayMs = this.scheduleLagCompensationIfNeeded(track);
+      if (lagCompensationDelayMs !== null) {
+        return lagCompensationDelayMs;
       }
 
-      const previousTrack =
-        track.schedule_id === this.host.playlist.value[0].schedule_id
-          ? this.host.playlist.value[1]
-          : this.host.playlist.value[0];
-      if (previousTrack) {
-        previousTrack.clientEndTime = track.clientStartTime;
-        previousTrack.audioEndPosition =
-          (previousTrack.audioStartPosition || 0) +
-          (previousTrack.clientEndTime - (previousTrack.clientStartTime || 0)) / 1000;
-        if (
-          previousTrack.audioStartPosition !== undefined &&
-          previousTrack.audioEndPosition !== undefined
-        ) {
-          const actualRuntimeSec =
-            previousTrack.audioEndPosition - previousTrack.audioStartPosition;
-          const hours = Math.floor(actualRuntimeSec / 3600);
-          const minutes = Math.floor((actualRuntimeSec % 3600) / 60);
-          const seconds = Math.floor(actualRuntimeSec % 60);
-          previousTrack.runtime = `${hours.toString().padStart(2, '0')}:${minutes
-            .toString()
-            .padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        }
-        track.audioStartPosition = previousTrack.audioEndPosition || 0;
-      } else {
-        track.audioStartPosition = 0;
-      }
+      this.updatePreviousTrackTiming(track);
     } else {
       track.audioStartPosition = 0;
       this.host.currentlyPlaying.next(track);
@@ -232,6 +196,63 @@ export class PlaylistController {
     this.host.lastPollingTimestamp = Date.now();
     this.scheduleNextPoll(baseTimeUntilNextTrack);
     return 0;
+  }
+
+  private scheduleLagCompensationIfNeeded(track: Track): number | null {
+    const apiStartTime = parseMountainTime(track.date, track.time).getTime();
+    const timeDiffMs = Date.now() - apiStartTime;
+    if (
+      timeDiffMs <= 0 ||
+      this.host.lagTimer.callback ||
+      this.host.lagCompensatedTrackIds.has(track.schedule_id)
+    ) {
+      return null;
+    }
+
+    this.host.lagCompensatedTrackIds.add(track.schedule_id);
+    scheduleManagedTimer(this.host.lagTimer, timeDiffMs, () => {
+      this.setupNewTrackAndScheduleNextPoll(track);
+      // Re-emit so the template picks up audioStartPosition now that it's been set
+      this.host.playlist.next(this.host.playlist.value.slice());
+    });
+
+    return timeDiffMs;
+  }
+
+  private updatePreviousTrackTiming(track: Track): void {
+    const previousTrack = this.findPreviousTrack(track);
+    if (!previousTrack) {
+      track.audioStartPosition = 0;
+      return;
+    }
+
+    const currentTrackStartTime = track.clientStartTime ?? Date.now();
+    previousTrack.clientEndTime = currentTrackStartTime;
+    previousTrack.audioEndPosition =
+      (previousTrack.audioStartPosition || 0) +
+      (currentTrackStartTime - (previousTrack.clientStartTime || 0)) / 1000;
+    this.updateTrackRuntimeFromAudioPositions(previousTrack);
+    track.audioStartPosition = previousTrack.audioEndPosition || 0;
+  }
+
+  private findPreviousTrack(track: Track): Track | undefined {
+    return track.schedule_id === this.host.playlist.value[0].schedule_id
+      ? this.host.playlist.value[1]
+      : this.host.playlist.value[0];
+  }
+
+  private updateTrackRuntimeFromAudioPositions(track: Track): void {
+    if (track.audioStartPosition === undefined || track.audioEndPosition === undefined) {
+      return;
+    }
+
+    const actualRuntimeSec = track.audioEndPosition - track.audioStartPosition;
+    const hours = Math.floor(actualRuntimeSec / 3600);
+    const minutes = Math.floor((actualRuntimeSec % 3600) / 60);
+    const seconds = Math.floor(actualRuntimeSec % 60);
+    track.runtime = `${hours.toString().padStart(2, '0')}:${minutes
+      .toString()
+      .padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   }
 
   public playNextTrack(): void {

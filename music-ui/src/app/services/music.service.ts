@@ -131,15 +131,6 @@ export class MusicService implements OnDestroy {
     }
   }
 
-  /** Schedules the next playlist poll and publishes the remaining wait for the UI. */
-  private scheduleNextPoll(delayMs: number): void {
-    const safeDelayMs = Math.max(0, delayMs);
-    this.timeUntilNextPollMs.next(safeDelayMs);
-    scheduleManagedTimer(this.getPlaylistTimer, safeDelayMs, () => {
-      this.getPlaylist();
-    });
-  }
-
   /** Jumps playback to a known track position and re-arms the auto-advance timer. */
   seekToTrack(scheduleId: number): void {
     const track = this.playlist.value.find((t) => t.schedule_id === scheduleId);
