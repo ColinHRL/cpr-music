@@ -17,13 +17,10 @@ import {
 
 export interface MusicHost {
   http: HttpClient;
-  currentStation: { value: Station } & { next: (s: Station) => void } & {
-    subscribe?: (fn: any) => void;
-  };
+  currentStation: { value: Station };
   playlist: { value: Track[]; next: (p: Track[]) => void };
   currentlyPlaying: { value: Track | null; next: (t: Track | null) => void };
   timeUntilNextPollMs: { next: (n: number | null) => void };
-  isPlaying: { value: boolean };
   audioError: { next: (s: string | null) => void };
   getPlaylistTimer: ManagedTimer;
   currentlyPlayingEndTimer: ManagedTimer;
@@ -35,22 +32,13 @@ export interface MusicHost {
   retryCount: number;
   lagCompensatedTrackIds: Set<number>;
   currentlyPlayingRemainingMs: number | null;
-  playbackRequestId: number;
   playlistRequestVersion: number;
   playlistRequestSubscription: Subscription | null;
   audioStreamController: {
     getCurrentTime: () => number | null;
-    hasAudioElement: () => boolean;
-    setCurrentTime: (t: number) => void;
-    play: () => Promise<void> | undefined;
-    pause: () => void;
-    isPaused: () => boolean;
   };
   scheduleCurrentTrackAdvance: (ms: number) => void;
-  clearTimers: () => void;
   cancelPlaylistRequest: () => void;
-  // helper to expose STATIONS mapping if needed
-  getStations?: () => Record<StationId, Station>;
 }
 
 export class PlaylistController {
