@@ -18,22 +18,25 @@ import { MusicHost, PlaylistController } from './playlist-controller';
 })
 export class MusicService implements OnDestroy {
   private readonly http = inject(HttpClient);
-  public readonly currentStation: BehaviorSubject<Station> = new BehaviorSubject<Station>(
+  private readonly currentStationSubject: BehaviorSubject<Station> = new BehaviorSubject<Station>(
     STATIONS.indie,
   );
-  public readonly playlist: BehaviorSubject<Track[]> = new BehaviorSubject<Track[]>([]);
-  public readonly currentlyPlaying: BehaviorSubject<Track | null> = new BehaviorSubject<
-    Track | null
-  >(null);
-  public readonly timeUntilNextPollMs: BehaviorSubject<number | null> = new BehaviorSubject<
+  private readonly playlistSubject: BehaviorSubject<Track[]> = new BehaviorSubject<Track[]>([]);
+  private readonly currentlyPlayingSubject: BehaviorSubject<Track | null> =
+    new BehaviorSubject<Track | null>(null);
+  private readonly timeUntilNextPollMsSubject: BehaviorSubject<number | null> = new BehaviorSubject<
     number | null
-  >(
-    null,
-  );
-  public readonly isPlaying: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
-  public readonly audioError: BehaviorSubject<string | null> = new BehaviorSubject<string | null>(
-    null,
-  );
+  >(null);
+  private readonly isPlayingSubject: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
+  private readonly audioErrorSubject: BehaviorSubject<string | null> = new BehaviorSubject<
+    string | null
+  >(null);
+  public readonly currentStation = this.currentStationSubject.asObservable();
+  public readonly playlist = this.playlistSubject.asObservable();
+  public readonly currentlyPlaying = this.currentlyPlayingSubject.asObservable();
+  public readonly timeUntilNextPollMs = this.timeUntilNextPollMsSubject.asObservable();
+  public readonly isPlaying = this.isPlayingSubject.asObservable();
+  public readonly audioError = this.audioErrorSubject.asObservable();
   private readonly getPlaylistTimer: ManagedTimer = createManagedTimer();
   private readonly currentlyPlayingEndTimer: ManagedTimer = createManagedTimer();
   private lastPollingTimestamp: number | null = null;
@@ -60,13 +63,13 @@ export class MusicService implements OnDestroy {
 
     // initialize playback service with host callbacks used by the audio controller
     this.playbackService.init({
-      isPlaying: this.isPlaying,
-      audioError: this.audioError,
+      isPlaying: this.isPlayingSubject,
+      audioError: this.audioErrorSubject,
       streamRetryTimer: this.streamRetryTimer,
-      getCurrentStation: () => this.currentStation.value,
-      getCurrentTrack: () => this.currentlyPlaying.value,
-      getPlaylist: () => this.playlist.value,
-      setPlaylist: (playlist) => this.playlist.next(playlist),
+      getCurrentStation: () => this.currentStationSubject.value,
+      getCurrentTrack: () => this.currentlyPlayingSubject.value,
+      getPlaylist: () => this.playlistSubject.value,
+      setPlaylist: (playlist) => this.playlistSubject.next(playlist),
     });
 
     // instantiate playlist controller with an explicit host adapter
@@ -76,11 +79,11 @@ export class MusicService implements OnDestroy {
   /** Binds the shared audio element to the service and starts the initial playlist fetch. */
   setAudioElement(element: HTMLAudioElement): void {
     this.playbackService.setAudioElement(element);
-    this.playbackService.startStationStream(this.currentStation.value);
+    this.playbackService.startStationStream(this.currentStationSubject.value);
     if (
       this.playlistRequestSubscription ||
-      this.currentlyPlaying.value ||
-      this.playlist.value.length > 0
+      this.currentlyPlayingSubject.value ||
+      this.playlistSubject.value.length > 0
     ) {
       return;
     }
@@ -129,7 +132,7 @@ export class MusicService implements OnDestroy {
 
   /** Jumps playback to a known track position and re-arms the auto-advance timer. */
   seekToTrack(scheduleId: number): void {
-    const track = this.playlist.value.find((t) => t.schedule_id === scheduleId);
+    const track = this.playlistSubject.value.find((t) => t.schedule_id === scheduleId);
     if (track && this.playbackService.hasAudioElement() && track.audioStartPosition !== undefined) {
       const audioStartPosition = track.audioStartPosition;
       const playbackRequestId = ++this.playbackRequestId;
@@ -141,7 +144,7 @@ export class MusicService implements OnDestroy {
             return;
           }
 
-          this.currentlyPlaying.next(track);
+          this.currentlyPlayingSubject.next(track);
           const timeoutMs = getTrackEndTimeFromNowMs(track, this.retryDelayMs);
           this.currentlyPlayingRemainingMs = null;
           this.scheduleCurrentTrackAdvance(timeoutMs);
@@ -167,15 +170,15 @@ export class MusicService implements OnDestroy {
 
   /** Clears all state and restarts the service pointed at a different station. */
   switchStation(id: StationId): void {
-    if (this.currentStation.value.id === id) {
+    if (this.currentStationSubject.value.id === id) {
       return;
     }
 
-    console.log(`[Music] Switching station from ${this.currentStation.value.id} to ${id}`);
+    console.log(`[Music] Switching station from ${this.currentStationSubject.value.id} to ${id}`);
     this.playbackRequestId++;
     this.resetServiceState();
 
-    this.currentStation.next(STATIONS[id]);
+    this.currentStationSubject.next(STATIONS[id]);
 
     if (this.playbackService.hasAudioElement()) {
       this.playbackService.startStationStream(STATIONS[id]);
@@ -201,10 +204,10 @@ export class MusicService implements OnDestroy {
     this.currentlyPlayingRemainingMs = null;
     this.lastPollingTimestamp = null;
     this.lagCompensatedTrackIds.clear();
-    this.playlist.next([]);
-    this.currentlyPlaying.next(null);
-    this.audioError.next(null);
-    this.timeUntilNextPollMs.next(null);
+    this.playlistSubject.next([]);
+    this.currentlyPlayingSubject.next(null);
+    this.audioErrorSubject.next(null);
+    this.timeUntilNextPollMsSubject.next(null);
   }
 
   private clearTimers(): void {
@@ -233,11 +236,11 @@ export class MusicService implements OnDestroy {
   private createPlaylistHost(): MusicHost {
     return {
       http: this.http,
-      currentStation: this.currentStation,
-      playlist: this.playlist,
-      currentlyPlaying: this.currentlyPlaying,
-      timeUntilNextPollMs: this.timeUntilNextPollMs,
-      audioError: this.audioError,
+      currentStation: this.currentStationSubject,
+      playlist: this.playlistSubject,
+      currentlyPlaying: this.currentlyPlayingSubject,
+      timeUntilNextPollMs: this.timeUntilNextPollMsSubject,
+      audioError: this.audioErrorSubject,
       getPlaylistTimer: this.getPlaylistTimer,
       currentlyPlayingEndTimer: this.currentlyPlayingEndTimer,
       lagTimer: this.lagTimer,

@@ -4,9 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MusicService } from './';
 import { STATIONS } from '../shared/models';
 import { Track } from '../shared/models';
+import { Observable } from 'rxjs';
 import { createMockAudioElementRef } from '../testing/mock-audio-element';
 import { createTrackFixture } from '../testing/track-factory';
 import { HttpClientMock } from '../testing/http-client-mock';
+
+function readLatest<T>(source: Observable<T>): T {
+  let latest!: T;
+  const sub = source.subscribe((value) => {
+    latest = value;
+  });
+  sub.unsubscribe();
+  return latest;
+}
 
 describe('music service', () => {
   let httpClient: HttpClientMock<Track[]>;
@@ -39,9 +49,9 @@ describe('music service', () => {
     ]);
     indieRequest.complete();
 
-    expect(service.currentStation.value.id).toBe('classical');
-    expect(service.playlist.value).toEqual([]);
-    expect(service.currentlyPlaying.value).toBeNull();
+    expect(readLatest(service.currentStation).id).toBe('classical');
+    expect(readLatest(service.playlist)).toEqual([]);
+    expect(readLatest(service.currentlyPlaying)).toBeNull();
 
     const classicalTrack = createTrackFixture(200, {
       title: 'Current Classical Track',
@@ -50,9 +60,9 @@ describe('music service', () => {
     classicalRequest.next([classicalTrack]);
     classicalRequest.complete();
 
-    expect(service.currentStation.value.id).toBe('classical');
-    expect(service.currentlyPlaying.value?.schedule_id).toBe(200);
-    expect(service.playlist.value).toEqual([
+    expect(readLatest(service.currentStation).id).toBe('classical');
+    expect(readLatest(service.currentlyPlaying)?.schedule_id).toBe(200);
+    expect(readLatest(service.playlist)).toEqual([
       expect.objectContaining({ schedule_id: 200, title: 'Current Classical Track' }),
     ]);
   });
@@ -75,7 +85,7 @@ describe('music service', () => {
   it('does nothing when switching to the already active station', () => {
     service.switchStation('indie');
 
-    expect(service.currentStation.value.id).toBe('indie');
+    expect(readLatest(service.currentStation).id).toBe('indie');
     expect(httpClient.get).not.toHaveBeenCalled();
   });
 
@@ -85,7 +95,7 @@ describe('music service', () => {
 
     service.switchStation('news');
 
-    expect(service.currentStation.value.id).toBe('news');
+    expect(readLatest(service.currentStation).id).toBe('news');
     expect(mock.src).toBe(STATIONS.news.streamUrls[0]);
     expect(httpClient.get).toHaveBeenCalledWith(STATIONS.news.playlistUrl);
   });
@@ -100,8 +110,8 @@ describe('music service', () => {
 
     vi.runAllTimers();
 
-    expect(service.playlist.value).toEqual([]);
-    expect(service.currentlyPlaying.value).toBeNull();
+    expect(readLatest(service.playlist)).toEqual([]);
+    expect(readLatest(service.currentlyPlaying)).toBeNull();
     expect(httpClient.get).toHaveBeenCalledTimes(1);
   });
 });
