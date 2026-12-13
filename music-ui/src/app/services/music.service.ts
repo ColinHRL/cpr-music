@@ -17,32 +17,40 @@ import { MusicHost, PlaylistController } from './playlist-controller';
   providedIn: 'root',
 })
 export class MusicService implements OnDestroy {
-  private http = inject(HttpClient);
-  public currentStation: BehaviorSubject<Station> = new BehaviorSubject<Station>(STATIONS.indie);
-  public playlist: BehaviorSubject<Track[]> = new BehaviorSubject<Track[]>([]);
-  public currentlyPlaying: BehaviorSubject<Track | null> = new BehaviorSubject<Track | null>(null);
-  public timeUntilNextPollMs: BehaviorSubject<number | null> = new BehaviorSubject<number | null>(
+  private readonly http = inject(HttpClient);
+  public readonly currentStation: BehaviorSubject<Station> = new BehaviorSubject<Station>(
+    STATIONS.indie,
+  );
+  public readonly playlist: BehaviorSubject<Track[]> = new BehaviorSubject<Track[]>([]);
+  public readonly currentlyPlaying: BehaviorSubject<Track | null> = new BehaviorSubject<
+    Track | null
+  >(null);
+  public readonly timeUntilNextPollMs: BehaviorSubject<number | null> = new BehaviorSubject<
+    number | null
+  >(
     null,
   );
-  public isPlaying: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
-  public audioError: BehaviorSubject<string | null> = new BehaviorSubject<string | null>(null);
-  private getPlaylistTimer: ManagedTimer = createManagedTimer();
-  private currentlyPlayingEndTimer: ManagedTimer = createManagedTimer();
+  public readonly isPlaying: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
+  public readonly audioError: BehaviorSubject<string | null> = new BehaviorSubject<string | null>(
+    null,
+  );
+  private readonly getPlaylistTimer: ManagedTimer = createManagedTimer();
+  private readonly currentlyPlayingEndTimer: ManagedTimer = createManagedTimer();
   private lastPollingTimestamp: number | null = null;
   private retryDelayMs = 5000;
   private maxRetries = 5;
   private retryCount = 0;
-  private lagCompensatedTrackIds = new Set<number>();
+  private readonly lagCompensatedTrackIds = new Set<number>();
   private currentlyPlayingRemainingMs: number | null = null;
   private playbackRequestId = 0;
   private playlistRequestVersion = 0;
   private playlistRequestSubscription: Subscription | null = null;
-  private lagTimer: ManagedTimer = createManagedTimer();
-  private streamRetryTimer: ManagedTimer = createManagedTimer();
-  private playbackService = inject(PlaybackService);
+  private readonly lagTimer: ManagedTimer = createManagedTimer();
+  private readonly streamRetryTimer: ManagedTimer = createManagedTimer();
+  private readonly playbackService = inject(PlaybackService);
 
   // playlistController is responsible for fetching, normalization and scheduling
-  private playlistController!: PlaylistController;
+  private readonly playlistController: PlaylistController;
 
   /** Registers visibility handling so timers can be reconciled when the tab resumes. */
   constructor() {

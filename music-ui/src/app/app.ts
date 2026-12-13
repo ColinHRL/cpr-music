@@ -13,10 +13,10 @@ import { StationId } from './shared/models';
   styleUrls: ['./app.css'],
 })
 export class App {
-  private musicService = inject(MusicService);
-  private titleService = inject(Title);
-  currentlyPlaying = toSignal(this.musicService.currentlyPlaying, { requireSync: true });
-  currentStation = toSignal(this.musicService.currentStation, { requireSync: true });
+  private readonly musicService = inject(MusicService);
+  private readonly titleService = inject(Title);
+  readonly currentlyPlaying = toSignal(this.musicService.currentlyPlaying, { requireSync: true });
+  readonly currentStation = toSignal(this.musicService.currentStation, { requireSync: true });
 
   constructor() {
     this.musicService.currentStation.subscribe((station) => {

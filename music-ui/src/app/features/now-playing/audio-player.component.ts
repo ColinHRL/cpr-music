@@ -13,16 +13,16 @@ import { Track } from '../../shared/models';
 export class AudioPlayerComponent implements AfterViewInit {
   @ViewChild('audioPlayer') audioPlayer?: ElementRef<HTMLAudioElement>;
 
-  private musicService = inject(MusicService);
+  private readonly musicService = inject(MusicService);
 
-  isPlaying = toSignal(this.musicService.isPlaying, { requireSync: true });
-  audioError = toSignal(this.musicService.audioError, { requireSync: true });
-  liveTrack = toSignal(
+  readonly isPlaying = toSignal(this.musicService.isPlaying, { requireSync: true });
+  readonly audioError = toSignal(this.musicService.audioError, { requireSync: true });
+  readonly liveTrack = toSignal(
     this.musicService.currentlyPlaying.pipe(filter((t): t is Track => t !== null)),
   );
 
-  volume = signal(1);
-  muted = signal(false);
+  readonly volume = signal(1);
+  readonly muted = signal(false);
 
   ngAfterViewInit(): void {
     const audioElement = this.audioPlayer?.nativeElement;

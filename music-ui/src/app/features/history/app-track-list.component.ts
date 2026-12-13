@@ -11,14 +11,14 @@ import { Track } from '../../shared/models';
   styleUrls: ['./app-track-list.component.css'],
 })
 export class AppTrackListComponent {
-  private musicService = inject(MusicService);
+  private readonly musicService = inject(MusicService);
 
-  tracklist = toSignal(this.musicService.playlist, { requireSync: true });
-  private playingTrackId = toSignal(
+  readonly tracklist = toSignal(this.musicService.playlist, { requireSync: true });
+  private readonly playingTrackId = toSignal(
     this.musicService.currentlyPlaying.pipe(map((track) => track?.schedule_id ?? null)),
     { requireSync: true },
   );
-  private isPlayingState = toSignal(this.musicService.isPlaying, { requireSync: true });
+  private readonly isPlayingState = toSignal(this.musicService.isPlaying, { requireSync: true });
 
   playTrack(scheduleId: number): void {
     if (this.playingTrackId() === scheduleId) {
@@ -32,7 +32,7 @@ export class AppTrackListComponent {
     return this.playingTrackId() === scheduleId && this.isPlayingState();
   }
 
-  buildSearchQuery(track: Track): string {
+  private buildSearchQuery(track: Track): string {
     const parts = [track.title, track.artist];
     return parts.filter((p) => p).join(' ');
   }
