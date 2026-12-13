@@ -6,8 +6,9 @@ import {
   getTrackEndTimeMs,
   getTrackEndTimeFromNowMs,
 } from './playlist-utils';
+import { Track } from '../shared/models';
 
-function createTrack(scheduleId: number, overrides: any = {}) {
+function createTrack(scheduleId: number, overrides: Partial<Track> = {}): Track {
   return {
     album: '',
     artist: overrides.artist ?? `Artist ${scheduleId}`,
@@ -38,7 +39,7 @@ function createTrack(scheduleId: number, overrides: any = {}) {
     soloist6: '',
     time: overrides.time ?? '12:00:00',
     title: overrides.title ?? `Track ${scheduleId}`,
-  } as any;
+  };
 }
 
 describe('playlist-utils', () => {
@@ -75,7 +76,7 @@ describe('playlist-utils', () => {
     // newest (t3) should be first
     expect(normalized[0].schedule_id).toBe(3);
     // title filled from line_2 when missing
-    const found = normalized.find((x: any) => x.schedule_id === 1);
+    const found = normalized.find((x) => x.schedule_id === 1);
     expect(found).toBeDefined();
     expect(found!.title).toBe('Title A');
   });

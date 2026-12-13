@@ -27,14 +27,19 @@ export interface MusicHost {
   currentlyPlayingEndTimer: ManagedTimer;
   lagTimer: ManagedTimer;
   streamRetryTimer: ManagedTimer;
-  lastPollingTimestamp: number | null;
-  retryDelayMs: number;
-  maxRetries: number;
-  retryCount: number;
+  getLastPollingTimestamp: () => number | null;
+  setLastPollingTimestamp: (value: number | null) => void;
+  getRetryDelayMs: () => number;
+  getMaxRetries: () => number;
+  getRetryCount: () => number;
+  setRetryCount: (value: number) => void;
   lagCompensatedTrackIds: Set<number>;
-  currentlyPlayingRemainingMs: number | null;
-  playlistRequestVersion: number;
-  playlistRequestSubscription: Subscription | null;
+  getCurrentlyPlayingRemainingMs: () => number | null;
+  setCurrentlyPlayingRemainingMs: (value: number | null) => void;
+  getPlaylistRequestVersion: () => number;
+  setPlaylistRequestVersion: (value: number) => void;
+  getPlaylistRequestSubscription: () => Subscription | null;
+  setPlaylistRequestSubscription: (value: Subscription | null) => void;
   audioStreamController: {
     getCurrentTime: () => number | null;
   };
@@ -53,18 +58,17 @@ export class PlaylistController {
     clearManagedTimer(this.host.getPlaylistTimer);
     this.host.timeUntilNextPollMs.next(null);
     this.host.cancelPlaylistRequest();
-    const requestVersion = this.host.playlistRequestVersion;
+    const requestVersion = this.host.getPlaylistRequestVersion();
     const stationId = this.host.currentStation.value.id;
 
-    this.host.playlistRequestSubscription = this.host.http
-      .get<Track[]>(this.host.currentStation.value.playlistUrl)
-      .subscribe({
+    this.host.setPlaylistRequestSubscription(
+      this.host.http.get<Track[]>(this.host.currentStation.value.playlistUrl).subscribe({
         next: (data) => {
           if (!this.isActivePlaylistRequest(requestVersion, stationId)) {
             return;
           }
 
-          this.host.playlistRequestSubscription = null;
+          this.host.setPlaylistRequestSubscription(null);
           this.handlePlaylistSuccess(data);
         },
         error: (error) => {
@@ -72,24 +76,25 @@ export class PlaylistController {
             return;
           }
 
-          this.host.playlistRequestSubscription = null;
+          this.host.setPlaylistRequestSubscription(null);
           this.handlePlaylistError(error);
         },
-      });
+      }),
+    );
   }
 
   private isActivePlaylistRequest(requestVersion: number, stationId: StationId): boolean {
     return (
-      this.host.playlistRequestVersion === requestVersion &&
+      this.host.getPlaylistRequestVersion() === requestVersion &&
       this.host.currentStation.value.id === stationId
     );
   }
 
   private handlePlaylistSuccess(data: Track[]): void {
-    this.host.retryCount = 0;
+    this.host.setRetryCount(0);
     if (data.length === 0) {
       console.warn('[Music] Playlist response was empty; retrying shortly');
-      this.scheduleNextPoll(this.host.retryDelayMs);
+      this.scheduleNextPoll(this.host.getRetryDelayMs());
       return;
     }
 
@@ -97,7 +102,7 @@ export class PlaylistController {
     const latestTrack = normalizedTracks[0];
     if (!latestTrack?.title && !latestTrack?.artist) {
       console.warn('[Music] Latest playlist entry has no playable metadata; retrying shortly');
-      this.scheduleNextPoll(this.host.retryDelayMs);
+      this.scheduleNextPoll(this.host.getRetryDelayMs());
       return;
     }
 
@@ -109,7 +114,7 @@ export class PlaylistController {
       const playableTracks = normalizedTracks.filter((track) => track.title && track.artist);
       if (playableTracks.length === 0) {
         console.warn('[Music] No playable tracks found after normalization; retrying shortly');
-        this.scheduleNextPoll(this.host.retryDelayMs);
+        this.scheduleNextPoll(this.host.getRetryDelayMs());
         return;
       }
 
@@ -119,9 +124,9 @@ export class PlaylistController {
       this.setupNewTrackAndScheduleNextPoll(playableTracks[0]);
       this.host.playlist.next(playableTracks);
       const now = Date.now();
-      const trackEndTimeMs = getTrackEndTimeMs(playableTracks[0], this.host.retryDelayMs);
+      const trackEndTimeMs = getTrackEndTimeMs(playableTracks[0], this.host.getRetryDelayMs());
       const baseTimeUntilNextTrack = trackEndTimeMs - now;
-      this.host.currentlyPlayingRemainingMs = null;
+      this.host.setCurrentlyPlayingRemainingMs(null);
       this.host.scheduleCurrentTrackAdvance(baseTimeUntilNextTrack);
       return;
     }
@@ -137,17 +142,20 @@ export class PlaylistController {
       return;
     }
 
-    this.scheduleNextPoll(this.host.retryDelayMs);
+    this.scheduleNextPoll(this.host.getRetryDelayMs());
   }
 
   private handlePlaylistError(error: unknown): void {
     console.error('Error fetching playlist:', error);
-    if (this.host.retryCount < this.host.maxRetries) {
-      this.host.retryCount++;
+    const retryCount = this.host.getRetryCount();
+    const maxRetries = this.host.getMaxRetries();
+    const retryDelayMs = this.host.getRetryDelayMs();
+    if (retryCount < maxRetries) {
+      this.host.setRetryCount(retryCount + 1);
       console.warn(
-        `[Music] Playlist fetch failed; retry ${this.host.retryCount}/${this.host.maxRetries} in ${this.host.retryDelayMs}ms`,
+        `[Music] Playlist fetch failed; retry ${retryCount + 1}/${maxRetries} in ${retryDelayMs}ms`,
       );
-      this.scheduleNextPoll(this.host.retryDelayMs);
+      this.scheduleNextPoll(retryDelayMs);
       return;
     }
 
@@ -166,7 +174,7 @@ export class PlaylistController {
   private setupNewTrackAndScheduleNextPoll(track: Track): number {
     track.clientStartTime = Date.now();
     track.canPlay = true;
-    if (this.host.lastPollingTimestamp && this.host.playlist.value[0]) {
+    if (this.host.getLastPollingTimestamp() && this.host.playlist.value[0]) {
       const lagCompensationDelayMs = this.scheduleLagCompensationIfNeeded(track);
       if (lagCompensationDelayMs !== null) {
         return lagCompensationDelayMs;
@@ -179,10 +187,10 @@ export class PlaylistController {
     }
 
     const now = Date.now();
-    const trackEndTimeMs = getTrackEndTimeMs(track, this.host.retryDelayMs);
+    const trackEndTimeMs = getTrackEndTimeMs(track, this.host.getRetryDelayMs());
     const baseTimeUntilNextTrack = trackEndTimeMs - now;
 
-    this.host.lastPollingTimestamp = Date.now();
+    this.host.setLastPollingTimestamp(Date.now());
     this.scheduleNextPoll(baseTimeUntilNextTrack);
     return 0;
   }
@@ -259,15 +267,15 @@ export class PlaylistController {
         audioCurrentTime >= nextTrack.audioStartPosition
       ) {
         this.host.currentlyPlaying.next(nextTrack);
-        const timeoutMs = getTrackEndTimeFromNowMs(nextTrack, this.host.retryDelayMs);
-        this.host.currentlyPlayingRemainingMs = null;
+        const timeoutMs = getTrackEndTimeFromNowMs(nextTrack, this.host.getRetryDelayMs());
+        this.host.setCurrentlyPlayingRemainingMs(null);
         this.host.scheduleCurrentTrackAdvance(timeoutMs);
       } else {
         const timeUntilNextTrackStartSec =
           nextTrack.audioStartPosition !== undefined
             ? Math.max(0, nextTrack.audioStartPosition - (audioCurrentTime || 0))
-            : this.host.retryDelayMs / 1000;
-        this.host.currentlyPlayingRemainingMs = null;
+            : this.host.getRetryDelayMs() / 1000;
+        this.host.setCurrentlyPlayingRemainingMs(null);
         this.host.scheduleCurrentTrackAdvance(timeUntilNextTrackStartSec * 1000);
       }
     }

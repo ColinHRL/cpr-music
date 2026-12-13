@@ -209,9 +209,9 @@ export class MusicService implements OnDestroy {
   }
 
   private cancelPlaylistRequest(): void {
-    this.playlistRequestVersion++;
     this.playlistRequestSubscription?.unsubscribe();
     this.playlistRequestSubscription = null;
+    this.playlistRequestVersion++;
   }
 
   /** Reconciles all managed timers after the document becomes visible again. */
@@ -225,7 +225,7 @@ export class MusicService implements OnDestroy {
   };
 
   private createPlaylistHost(): MusicHost {
-    const host = {
+    return {
       http: this.http,
       currentStation: this.currentStation,
       playlist: this.playlist,
@@ -236,57 +236,34 @@ export class MusicService implements OnDestroy {
       currentlyPlayingEndTimer: this.currentlyPlayingEndTimer,
       lagTimer: this.lagTimer,
       streamRetryTimer: this.streamRetryTimer,
+      getLastPollingTimestamp: () => this.lastPollingTimestamp,
+      setLastPollingTimestamp: (value: number | null) => {
+        this.lastPollingTimestamp = value;
+      },
+      getRetryDelayMs: () => this.retryDelayMs,
+      getMaxRetries: () => this.maxRetries,
+      getRetryCount: () => this.retryCount,
+      setRetryCount: (value: number) => {
+        this.retryCount = value;
+      },
       lagCompensatedTrackIds: this.lagCompensatedTrackIds,
+      getCurrentlyPlayingRemainingMs: () => this.currentlyPlayingRemainingMs,
+      setCurrentlyPlayingRemainingMs: (value: number | null) => {
+        this.currentlyPlayingRemainingMs = value;
+      },
+      getPlaylistRequestVersion: () => this.playlistRequestVersion,
+      setPlaylistRequestVersion: (value: number) => {
+        this.playlistRequestVersion = value;
+      },
+      getPlaylistRequestSubscription: () => this.playlistRequestSubscription,
+      setPlaylistRequestSubscription: (value: Subscription | null) => {
+        this.playlistRequestSubscription = value;
+      },
       audioStreamController: {
         getCurrentTime: () => this.playbackService.getCurrentTime(),
       },
       scheduleCurrentTrackAdvance: (ms: number) => this.scheduleCurrentTrackAdvance(ms),
       cancelPlaylistRequest: () => this.cancelPlaylistRequest(),
     };
-
-    return Object.defineProperties(host, {
-      lastPollingTimestamp: {
-        get: () => this.lastPollingTimestamp,
-        set: (value: number | null) => {
-          this.lastPollingTimestamp = value;
-        },
-      },
-      retryDelayMs: {
-        get: () => this.retryDelayMs,
-        set: (value: number) => {
-          this.retryDelayMs = value;
-        },
-      },
-      maxRetries: {
-        get: () => this.maxRetries,
-        set: (value: number) => {
-          this.maxRetries = value;
-        },
-      },
-      retryCount: {
-        get: () => this.retryCount,
-        set: (value: number) => {
-          this.retryCount = value;
-        },
-      },
-      currentlyPlayingRemainingMs: {
-        get: () => this.currentlyPlayingRemainingMs,
-        set: (value: number | null) => {
-          this.currentlyPlayingRemainingMs = value;
-        },
-      },
-      playlistRequestVersion: {
-        get: () => this.playlistRequestVersion,
-        set: (value: number) => {
-          this.playlistRequestVersion = value;
-        },
-      },
-      playlistRequestSubscription: {
-        get: () => this.playlistRequestSubscription,
-        set: (value: Subscription | null) => {
-          this.playlistRequestSubscription = value;
-        },
-      },
-    }) as unknown as MusicHost;
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { createManagedTimer } from './managed-timer';
 import { MusicHost, PlaylistController } from './playlist-controller';
 import { Station, Track } from '../shared/models';
@@ -61,6 +61,11 @@ describe('PlaylistController', () => {
   beforeEach(() => {
     http = new HttpClientMock();
     const station = { id: 'indie', playlistUrl: 'u1' } as Station;
+    let lastPollingTimestamp: number | null = null;
+    let retryCount = 0;
+    let currentlyPlayingRemainingMs: number | null = null;
+    let playlistRequestVersion = 0;
+    let playlistRequestSubscription: Subscription | null = null;
 
     host = {
       http: {
@@ -75,22 +80,37 @@ describe('PlaylistController', () => {
       currentlyPlayingEndTimer: createManagedTimer(),
       lagTimer: createManagedTimer(),
       streamRetryTimer: createManagedTimer(),
-      lastPollingTimestamp: null,
-      retryDelayMs: 5000,
-      maxRetries: 5,
-      retryCount: 0,
+      getLastPollingTimestamp: () => lastPollingTimestamp,
+      setLastPollingTimestamp: (value: number | null) => {
+        lastPollingTimestamp = value;
+      },
+      getRetryDelayMs: () => 5000,
+      getMaxRetries: () => 5,
+      getRetryCount: () => retryCount,
+      setRetryCount: (value: number) => {
+        retryCount = value;
+      },
       lagCompensatedTrackIds: new Set<number>(),
-      currentlyPlayingRemainingMs: null,
-      playlistRequestVersion: 0,
-      playlistRequestSubscription: null,
+      getCurrentlyPlayingRemainingMs: () => currentlyPlayingRemainingMs,
+      setCurrentlyPlayingRemainingMs: (value: number | null) => {
+        currentlyPlayingRemainingMs = value;
+      },
+      getPlaylistRequestVersion: () => playlistRequestVersion,
+      setPlaylistRequestVersion: (value: number) => {
+        playlistRequestVersion = value;
+      },
+      getPlaylistRequestSubscription: () => playlistRequestSubscription,
+      setPlaylistRequestSubscription: (value) => {
+        playlistRequestSubscription = value;
+      },
       audioStreamController: {
         getCurrentTime: () => null,
       },
       scheduleCurrentTrackAdvance: vi.fn(),
       cancelPlaylistRequest: function () {
-        this.playlistRequestVersion++;
-        this.playlistRequestSubscription?.unsubscribe?.();
-        this.playlistRequestSubscription = null;
+        this.getPlaylistRequestSubscription()?.unsubscribe?.();
+        this.setPlaylistRequestSubscription(null);
+        this.setPlaylistRequestVersion(this.getPlaylistRequestVersion() + 1);
       },
     };
 
