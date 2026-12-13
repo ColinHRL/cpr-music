@@ -39,6 +39,16 @@ describe('AudioPlayerComponent', () => {
     expect(setAudioElement.mock.calls[0][0]).toBeInstanceOf(HTMLAudioElement);
   });
 
+  it('defaults the volume slider to 50 percent', () => {
+    const fixture = TestBed.createComponent(AudioPlayerComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const audio = fixture.nativeElement.querySelector('audio') as HTMLAudioElement;
+
+    expect(component.volume()).toBe(0.5);
+    expect(audio.volume).toBeCloseTo(0.25, 5);
+  });
+
   it('delegates play/pause toggles to the music service', () => {
     const fixture = TestBed.createComponent(AudioPlayerComponent);
     fixture.detectChanges();

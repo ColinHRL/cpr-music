@@ -16,12 +16,13 @@ export class AudioPlayerComponent implements AfterViewInit {
   readonly isPlaying = toSignal(this.musicService.isPlaying, { requireSync: true });
   readonly audioError = toSignal(this.musicService.audioError, { requireSync: true });
 
-  readonly volume = signal(1);
+  readonly volume = signal(0.5);
   readonly muted = signal(false);
 
   ngAfterViewInit(): void {
     const audioElement = this.audioPlayer?.nativeElement;
     if (audioElement) {
+      audioElement.volume = this.volume() * this.volume();
       this.musicService.setAudioElement(audioElement);
     }
   }
