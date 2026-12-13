@@ -208,6 +208,7 @@ export class PlaylistController {
     this.host.lagCompensatedTrackIds.add(track.schedule_id);
     scheduleManagedTimer(this.host.lagTimer, timeDiffMs, () => {
       this.setupNewTrackAndScheduleNextPoll(track);
+      this.host.setCurrentlyPlaying(track);
       // Re-emit so the template picks up audioStartPosition now that it's been set
       this.host.setPlaylist(this.host.getPlaylist().slice());
     });

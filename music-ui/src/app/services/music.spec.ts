@@ -102,7 +102,10 @@ describe('music service', () => {
 
   it('cancels pending work on destroy', () => {
     vi.useFakeTimers();
-    service.setAudioElement(createMockAudioElementRef().element);
+    const { element } = createMockAudioElementRef();
+    service.setAudioElement(element);
+    element.dispatchEvent(new Event('play'));
+    expect(readLatest(service.isPlaying)).toBe(true);
     const request = httpClient.expectRequest(STATIONS.indie.playlistUrl);
     request.next([createTrackFixture(300)]);
     request.complete();
@@ -112,6 +115,7 @@ describe('music service', () => {
 
     expect(readLatest(service.playlist)).toEqual([]);
     expect(readLatest(service.currentlyPlaying)).toBeNull();
+    expect(readLatest(service.isPlaying)).toBe(false);
     expect(httpClient.get).toHaveBeenCalledTimes(1);
   });
 });

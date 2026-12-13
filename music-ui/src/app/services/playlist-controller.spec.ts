@@ -119,6 +119,7 @@ describe('PlaylistController', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('processes a fresh playlist and sets currentlyPlaying when empty', () => {
@@ -212,5 +213,33 @@ describe('PlaylistController', () => {
 
     expect(setCurrentlyPlayingCalls).toHaveLength(0);
     expect(scheduledAdvanceDelaysMs).toEqual([10000]);
+  });
+
+  it('promotes the track when lag-compensation completes', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1, 12, 10, 0));
+
+    controller.getPlaylist();
+    const initialRequest = http.expectRequest('u1');
+    initialRequest.next([
+      createTrack(400, {
+        date: '2026-01-01',
+        time: '12:00:00',
+      }),
+    ]);
+    initialRequest.complete();
+
+    controller.getPlaylist();
+    const nextRequest = http.expectRequest('u1');
+    const laggedTrack = createTrack(401, {
+      date: '2026-01-01',
+      time: '12:05:00',
+    });
+    nextRequest.next([laggedTrack]);
+    nextRequest.complete();
+
+    vi.runAllTimers();
+
+    expect(setCurrentlyPlayingCalls.at(-1)?.schedule_id).toBe(401);
   });
 });

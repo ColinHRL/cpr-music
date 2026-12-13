@@ -212,6 +212,7 @@ export class MusicService implements OnDestroy {
     this.lagCompensatedTrackIds.clear();
     this.playlistSubject.next([]);
     this.currentlyPlayingSubject.next(null);
+    this.isPlayingSubject.next(false);
     this.audioErrorSubject.next(null);
     this.timeUntilNextPollMsSubject.next(null);
   }
