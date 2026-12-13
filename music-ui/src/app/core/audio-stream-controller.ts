@@ -1,6 +1,11 @@
 import { clearManagedTimer, ManagedTimer, scheduleManagedTimer } from '../services/managed-timer';
 import { Station } from '../shared/models/stations';
 import { Track } from '../shared/models/track';
+import {
+  AUDIO_STREAM_MAX_RETRIES,
+  getAudioStreamReconnectMessage,
+  getAudioStreamRetryDelayMs,
+} from './audio-stream-config';
 
 interface AudioStreamControllerOptions {
   getIsPlaying: () => boolean;
@@ -23,8 +28,6 @@ export class AudioStreamController {
   private audioElement: HTMLAudioElement | null = null;
   private audioEventAbortController: AbortController | null = null;
   private audioRetryCount = 0;
-  private readonly maxAudioRetries = 5;
-  private readonly audioRetryDelay = 1000;
   private currentStreamIndex = 0;
   private retryPending = false;
 
@@ -180,7 +183,7 @@ export class AudioStreamController {
       return;
     }
 
-    if (this.audioRetryCount >= this.maxAudioRetries) {
+    if (this.audioRetryCount >= AUDIO_STREAM_MAX_RETRIES) {
       console.error(`${AudioStreamController.logPrefix} Max audio retries reached`);
       this.options.setAudioError('Unable to connect to stream. Please try again later.');
       return;
@@ -188,14 +191,12 @@ export class AudioStreamController {
 
     this.retryPending = true;
     this.audioRetryCount++;
-    const delay = this.audioRetryDelay * Math.pow(2, this.audioRetryCount - 1);
+    const delay = getAudioStreamRetryDelayMs(this.audioRetryCount);
 
     console.log(
-      `${AudioStreamController.logPrefix} Retrying stream (attempt ${this.audioRetryCount}/${this.maxAudioRetries}) in ${delay}ms`,
+      `${AudioStreamController.logPrefix} Retrying stream (attempt ${this.audioRetryCount}/${AUDIO_STREAM_MAX_RETRIES}) in ${delay}ms`,
     );
-    this.options.setAudioError(
-      `Reconnecting... (attempt ${this.audioRetryCount}/${this.maxAudioRetries})`,
-    );
+    this.options.setAudioError(getAudioStreamReconnectMessage(this.audioRetryCount));
 
     scheduleManagedTimer(this.options.streamRetryTimer, delay, () => {
       this.retryPending = false;

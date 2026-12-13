@@ -4,6 +4,10 @@ import { createManagedTimer } from '../services/managed-timer';
 import { Station } from '../shared/models/stations';
 import { createMockAudioElementRef } from '../testing/mock-audio-element';
 import { createTrackFixture } from '../testing/track-factory';
+import {
+  AUDIO_STREAM_RETRY_BASE_DELAY_MS,
+  getAudioStreamReconnectMessage,
+} from './audio-stream-config';
 
 function createStation(streamUrls: string[]): Station {
   return {
@@ -50,7 +54,7 @@ describe('audio stream controller', () => {
     controller.setAudioElement(audio);
     audio.dispatchEvent(new Event('stalled'));
 
-    expect(audioError).toBe('Reconnecting... (attempt 1/5)');
+    expect(audioError).toBe(getAudioStreamReconnectMessage(1));
     expect(streamRetryTimer.callback).not.toBeNull();
 
     audio.dispatchEvent(new Event('loadeddata'));
@@ -91,9 +95,9 @@ describe('audio stream controller', () => {
     audio.dispatchEvent(new Event('stalled'));
     audio.dispatchEvent(new Event('stalled'));
 
-    expect(audioError).toBe('Reconnecting... (attempt 1/5)');
+    expect(audioError).toBe(getAudioStreamReconnectMessage(1));
 
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(AUDIO_STREAM_RETRY_BASE_DELAY_MS);
 
     expect(audio.src).toBe('https://fallback');
     expect(setPlaylist).toHaveBeenCalledTimes(1);
