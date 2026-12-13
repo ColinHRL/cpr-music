@@ -24,8 +24,6 @@ export class AudioPlayerComponent implements AfterViewInit {
   volume = signal(1);
   muted = signal(false);
 
-  constructor() {}
-
   ngAfterViewInit(): void {
     const audioElement = this.audioPlayer?.nativeElement;
     if (audioElement) {
