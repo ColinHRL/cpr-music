@@ -37,23 +37,31 @@ export class AppTrackListComponent {
     return parts.filter((p) => p).join(' ');
   }
 
+  private encodeSearchQuery(track: Track): string {
+    return encodeURIComponent(this.buildSearchQuery(track));
+  }
+
+  private buildPathSearchUrl(baseUrl: string, track: Track): string {
+    return `${baseUrl}${this.encodeSearchQuery(track)}`;
+  }
+
+  private buildQuerySearchUrl(baseUrl: string, queryKey: string, track: Track): string {
+    return `${baseUrl}?${queryKey}=${this.encodeSearchQuery(track)}`;
+  }
+
   getSpotifyUrl(track: Track): string {
-    const query = encodeURIComponent(this.buildSearchQuery(track));
-    return `https://open.spotify.com/search/${query}`;
+    return this.buildPathSearchUrl('https://open.spotify.com/search/', track);
   }
 
   getAppleMusicUrl(track: Track): string {
-    const query = encodeURIComponent(this.buildSearchQuery(track));
-    return `https://music.apple.com/us/search?term=${query}`;
+    return this.buildQuerySearchUrl('https://music.apple.com/us/search', 'term', track);
   }
 
   getYouTubeMusicUrl(track: Track): string {
-    const query = encodeURIComponent(this.buildSearchQuery(track));
-    return `https://music.youtube.com/search?q=${query}`;
+    return this.buildQuerySearchUrl('https://music.youtube.com/search', 'q', track);
   }
 
   getAmazonMusicUrl(track: Track): string {
-    const query = encodeURIComponent(this.buildSearchQuery(track));
-    return `https://music.amazon.com/search/${query}`;
+    return this.buildPathSearchUrl('https://music.amazon.com/search/', track);
   }
 }
