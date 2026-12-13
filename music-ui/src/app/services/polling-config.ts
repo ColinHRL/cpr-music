@@ -1,0 +1,2 @@
+export const PLAYLIST_RETRY_DELAY_MS = 5000;
+export const PLAYLIST_MAX_RETRIES = 5;

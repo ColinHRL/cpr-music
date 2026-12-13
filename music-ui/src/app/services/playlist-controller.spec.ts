@@ -4,6 +4,7 @@ import { createManagedTimer } from './managed-timer';
 import { MusicHost, PlaylistController } from './playlist-controller';
 import { Station, Track } from '../shared/models';
 import { HttpClientMock } from '../testing/http-client-mock';
+import { PLAYLIST_MAX_RETRIES, PLAYLIST_RETRY_DELAY_MS } from './polling-config';
 
 function createTrack(id: number, overrides: Partial<Track> = {}): Track {
   return {
@@ -87,8 +88,8 @@ describe('PlaylistController', () => {
       setLastPollingTimestamp: (value: number | null) => {
         lastPollingTimestamp = value;
       },
-      getRetryDelayMs: () => 5000,
-      getMaxRetries: () => 5,
+      getRetryDelayMs: () => PLAYLIST_RETRY_DELAY_MS,
+      getMaxRetries: () => PLAYLIST_MAX_RETRIES,
       getRetryCount: () => retryCount,
       setRetryCount: (value: number) => {
         retryCount = value;

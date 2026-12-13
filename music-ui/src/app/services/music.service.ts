@@ -12,6 +12,7 @@ import { Station, StationId, STATIONS } from '../shared/models/stations';
 import { Track } from '../shared/models/track';
 import { getTrackEndTimeFromNowMs } from './playlist-utils';
 import { MusicHost, PlaylistController } from './playlist-controller';
+import { PLAYLIST_MAX_RETRIES, PLAYLIST_RETRY_DELAY_MS } from './polling-config';
 
 @Injectable({
   providedIn: 'root',
@@ -40,8 +41,8 @@ export class MusicService implements OnDestroy {
   private readonly getPlaylistTimer: ManagedTimer = createManagedTimer();
   private readonly currentlyPlayingEndTimer: ManagedTimer = createManagedTimer();
   private lastPollingTimestamp: number | null = null;
-  private readonly retryDelayMs = 5000;
-  private readonly maxRetries = 5;
+  private readonly retryDelayMs = PLAYLIST_RETRY_DELAY_MS;
+  private readonly maxRetries = PLAYLIST_MAX_RETRIES;
   private retryCount = 0;
   private readonly lagCompensatedTrackIds = new Set<number>();
   private currentlyPlayingRemainingMs: number | null = null;

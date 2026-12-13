@@ -1,4 +1,5 @@
 import { Track } from '../shared/models/track';
+import { PLAYLIST_RETRY_DELAY_MS } from './polling-config';
 
 /** Parses CPR playlist timestamps in America/Denver while accounting for DST offsets. */
 export function parseMountainTime(dateStr: string, timeStr: string): Date {
@@ -31,7 +32,7 @@ export function getTrackRuntimeMs(track: Track): number | null {
 }
 
 /** Calculates the absolute end time for a track using its start timestamp and runtime. */
-export function getTrackEndTimeMs(track: Track, retryDelayMs = 5000): number {
+export function getTrackEndTimeMs(track: Track, retryDelayMs = PLAYLIST_RETRY_DELAY_MS): number {
   const trackStartTimeMs = parseMountainTime(track.date, track.time).getTime();
   const runtimeMs = getTrackRuntimeMs(track);
   if (runtimeMs === null) {
@@ -41,7 +42,10 @@ export function getTrackEndTimeMs(track: Track, retryDelayMs = 5000): number {
 }
 
 /** Converts a track runtime into a delay from now for local playback scheduling. */
-export function getTrackEndTimeFromNowMs(track: Track, retryDelayMs = 5000): number {
+export function getTrackEndTimeFromNowMs(
+  track: Track,
+  retryDelayMs = PLAYLIST_RETRY_DELAY_MS,
+): number {
   const runtimeMs = getTrackRuntimeMs(track);
   return runtimeMs ?? retryDelayMs;
 }

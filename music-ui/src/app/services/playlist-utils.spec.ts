@@ -7,6 +7,7 @@ import {
   getTrackEndTimeFromNowMs,
 } from './playlist-utils';
 import { createTrackFixture } from '../testing/track-factory';
+import { PLAYLIST_RETRY_DELAY_MS } from './polling-config';
 
 describe('playlist-utils', () => {
   it('parses runtime strings into milliseconds', () => {
@@ -54,16 +55,18 @@ describe('playlist-utils', () => {
       runtime: '00:02:30',
     });
     const start = parseMountainTime(t.date, t.time).getTime();
-    const end = getTrackEndTimeMs(t, 5000);
+    const end = getTrackEndTimeMs(t, PLAYLIST_RETRY_DELAY_MS);
     expect(end - start).toBe(getTrackRuntimeMs(t));
 
     const missingRuntime = createTrackFixture(11, { runtime: '' });
-    const fallbackEnd = getTrackEndTimeMs(missingRuntime, 5000);
+    const fallbackEnd = getTrackEndTimeMs(missingRuntime, PLAYLIST_RETRY_DELAY_MS);
     expect(
       fallbackEnd - parseMountainTime(missingRuntime.date, missingRuntime.time).getTime(),
-    ).toBe(5000);
+    ).toBe(PLAYLIST_RETRY_DELAY_MS);
 
-    expect(getTrackEndTimeFromNowMs(t, 5000)).toBe(getTrackRuntimeMs(t));
-    expect(getTrackEndTimeFromNowMs(missingRuntime, 5000)).toBe(5000);
+    expect(getTrackEndTimeFromNowMs(t, PLAYLIST_RETRY_DELAY_MS)).toBe(getTrackRuntimeMs(t));
+    expect(getTrackEndTimeFromNowMs(missingRuntime, PLAYLIST_RETRY_DELAY_MS)).toBe(
+      PLAYLIST_RETRY_DELAY_MS,
+    );
   });
 });
