@@ -10,12 +10,7 @@ import {
 } from './managed-timer';
 import { Station, StationId, STATIONS } from '../shared/models/stations';
 import { Track } from '../shared/models/track';
-import {
-  normalizePlaylist,
-  getTrackEndTimeMs,
-  getTrackEndTimeFromNowMs,
-  parseMountainTime,
-} from './playlist-utils';
+import { getTrackEndTimeFromNowMs } from './playlist-utils';
 import { PlaylistController } from './playlist-controller';
 
 @Injectable({
@@ -170,153 +165,16 @@ export class MusicService implements OnDestroy {
     }
   }
 
-  /** Advances to the next playable track in history or retries shortly if it is not ready yet. */
-  private playNextTrack(): void {
-    // delegate to playlist controller
-    this.playlistController.playNextTrack();
-  }
-
   /** Fetches the latest playlist snapshot and updates playback state around track changes. */
   getPlaylist(): void {
     this.playlistController.getPlaylist();
-  }
-
-  private handlePlaylistSuccess(data: Track[]): void {
-    this.retryCount = 0;
-    if (data.length === 0) {
-      console.warn('[Music] Playlist response was empty; retrying shortly');
-      this.scheduleNextPoll(this.retryDelayMs);
-      return;
-    }
-
-    const normalizedTracks = normalizePlaylist(data);
-    const latestTrack = normalizedTracks[0];
-    if (!latestTrack?.title && !latestTrack?.artist) {
-      console.warn('[Music] Latest playlist entry has no playable metadata; retrying shortly');
-      this.scheduleNextPoll(this.retryDelayMs);
-      return;
-    }
-
-    if (this.playlist.value.length === 0) {
-      for (let i = 1; i < normalizedTracks.length; i++) {
-        normalizedTracks[i].canPlay = false;
-      }
-
-      const playableTracks = normalizedTracks.filter((track) => track.title && track.artist);
-      if (playableTracks.length === 0) {
-        console.warn('[Music] No playable tracks found after normalization; retrying shortly');
-        this.scheduleNextPoll(this.retryDelayMs);
-        return;
-      }
-
-      console.log(
-        `[Music] Now playing "${playableTracks[0].title}" by ${playableTracks[0].artist}`,
-      );
-      this.setupNewTrackAndScheduleNextPoll(playableTracks[0]);
-      this.playlist.next(playableTracks);
-      const now = Date.now();
-      const trackEndTimeMs = getTrackEndTimeMs(playableTracks[0], this.retryDelayMs);
-      const baseTimeUntilNextTrack = trackEndTimeMs - now;
-      this.currentlyPlayingRemainingMs = null;
-      this.scheduleCurrentTrackAdvance(baseTimeUntilNextTrack);
-      return;
-    }
-
-    const isNewTrack = this.playlist.value[0].schedule_id !== latestTrack.schedule_id;
-    const playlist = this.playlist.value.slice();
-    if (isNewTrack) {
-      console.log(`[Music] Now playing "${latestTrack.title}" by ${latestTrack.artist}`);
-      const lagTimeMs = this.setupNewTrackAndScheduleNextPoll(latestTrack);
-      playlist.unshift(latestTrack);
-      this.playlist.next(playlist);
-      this.scheduleCurrentTrackAdvance(lagTimeMs);
-      return;
-    }
-
-    this.scheduleNextPoll(this.retryDelayMs);
-  }
-
-  private handlePlaylistError(error: unknown): void {
-    console.error('Error fetching playlist:', error);
-    if (this.retryCount < this.maxRetries) {
-      this.retryCount++;
-      console.warn(
-        `[Music] Playlist fetch failed; retry ${this.retryCount}/${this.maxRetries} in ${this.retryDelayMs}ms`,
-      );
-      this.scheduleNextPoll(this.retryDelayMs);
-      return;
-    }
-
-    console.error('[Music] Playlist fetch retries exhausted; surfacing user-facing error');
-    this.audioError.next('Unable to fetch playlist. Please refresh the page.');
-  }
-
-  /** Initializes a new current track, updates prior track metadata, and schedules the next poll. */
-  private setupNewTrackAndScheduleNextPoll(track: Track): number {
-    track.clientStartTime = Date.now();
-    track.canPlay = true;
-    if (this.lastPollingTimestamp && this.playlist.value[0]) {
-      // check difference in track start time and client time. set timeout for difference
-      const apiStartTime = parseMountainTime(track.date, track.time).getTime();
-      const timeDiffMs = Date.now() - apiStartTime;
-      if (
-        timeDiffMs > 0 &&
-        !this.lagTimer.callback &&
-        !this.lagCompensatedTrackIds.has(track.schedule_id)
-      ) {
-        this.lagCompensatedTrackIds.add(track.schedule_id);
-        scheduleManagedTimer(this.lagTimer, timeDiffMs, () => {
-          this.setupNewTrackAndScheduleNextPoll(track);
-          // Re-emit so the template picks up audioStartPosition now that it's been set
-          this.playlist.next(this.playlist.value.slice());
-        });
-        return timeDiffMs;
-      }
-      // update previous track end time
-      const previousTrack =
-        track.schedule_id === this.playlist.value[0].schedule_id
-          ? this.playlist.value[1]
-          : this.playlist.value[0];
-      if (previousTrack) {
-        previousTrack.clientEndTime = track.clientStartTime;
-        previousTrack.audioEndPosition =
-          (previousTrack.audioStartPosition || 0) +
-          (previousTrack.clientEndTime - (previousTrack.clientStartTime || 0)) / 1000;
-        // update previous track runtime based on actual start and end times
-        if (
-          previousTrack.audioStartPosition !== undefined &&
-          previousTrack.audioEndPosition !== undefined
-        ) {
-          const actualRuntimeSec =
-            previousTrack.audioEndPosition - previousTrack.audioStartPosition;
-          const hours = Math.floor(actualRuntimeSec / 3600);
-          const minutes = Math.floor((actualRuntimeSec % 3600) / 60);
-          const seconds = Math.floor(actualRuntimeSec % 60);
-          previousTrack.runtime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        }
-        track.audioStartPosition = previousTrack.audioEndPosition || 0;
-      } else {
-        track.audioStartPosition = 0;
-      }
-    } else {
-      track.audioStartPosition = 0;
-      this.currentlyPlaying.next(track);
-    }
-
-    const now = Date.now();
-    const trackEndTimeMs = getTrackEndTimeMs(track, this.retryDelayMs);
-    const baseTimeUntilNextTrack = trackEndTimeMs - now;
-
-    this.lastPollingTimestamp = Date.now();
-    this.scheduleNextPoll(baseTimeUntilNextTrack);
-    return 0;
   }
 
   /** Schedules when the service should attempt to advance playback to the next track. */
   private scheduleCurrentTrackAdvance(delayMs: number): void {
     scheduleManagedTimer(this.currentlyPlayingEndTimer, delayMs, () => {
       this.currentlyPlayingRemainingMs = null;
-      this.playNextTrack();
+      this.playlistController.playNextTrack();
     });
   }
 
@@ -373,12 +231,6 @@ export class MusicService implements OnDestroy {
     this.playlistRequestVersion++;
     this.playlistRequestSubscription?.unsubscribe();
     this.playlistRequestSubscription = null;
-  }
-
-  private isActivePlaylistRequest(requestVersion: number, stationId: StationId): boolean {
-    return (
-      this.playlistRequestVersion === requestVersion && this.currentStation.value.id === stationId
-    );
   }
 
   /** Reconciles all managed timers after the document becomes visible again. */
