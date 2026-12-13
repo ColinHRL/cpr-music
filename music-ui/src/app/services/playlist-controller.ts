@@ -112,22 +112,18 @@ export class PlaylistController {
       );
       this.setupNewTrackAndScheduleNextPoll(playableTracks[0]);
       this.host.setPlaylist(playableTracks);
-      const now = Date.now();
-      const trackEndTimeMs = getTrackEndTimeMs(playableTracks[0], this.host.getRetryDelayMs());
-      const baseTimeUntilNextTrack = trackEndTimeMs - now;
+      const baseTimeUntilNextTrack = this.calculateTrackEndDelayMs(playableTracks[0], Date.now());
       this.host.setCurrentlyPlayingRemainingMs(null);
       this.host.scheduleCurrentTrackAdvance(baseTimeUntilNextTrack);
       return;
     }
 
     const currentPlaylist = this.host.getPlaylist();
-    const isNewTrack = currentPlaylist[0].schedule_id !== latestTrack.schedule_id;
-    const playlist = currentPlaylist.slice();
+    const isNewTrack = this.isLatestTrackChanged(currentPlaylist, latestTrack);
     if (isNewTrack) {
       console.log(`[Music] Now playing "${latestTrack.title}" by ${latestTrack.artist}`);
       const lagTimeMs = this.setupNewTrackAndScheduleNextPoll(latestTrack);
-      playlist.unshift(latestTrack);
-      this.host.setPlaylist(playlist);
+      this.host.setPlaylist(this.prependLatestTrack(currentPlaylist, latestTrack));
       this.host.scheduleCurrentTrackAdvance(lagTimeMs);
       return;
     }
@@ -177,9 +173,7 @@ export class PlaylistController {
       this.host.setCurrentlyPlaying(track);
     }
 
-    const now = Date.now();
-    const trackEndTimeMs = getTrackEndTimeMs(track, this.host.getRetryDelayMs());
-    const baseTimeUntilNextTrack = trackEndTimeMs - now;
+    const baseTimeUntilNextTrack = this.calculateTrackEndDelayMs(track, Date.now());
 
     this.host.setLastPollingTimestamp(Date.now());
     this.scheduleNextPoll(baseTimeUntilNextTrack);
@@ -229,6 +223,36 @@ export class PlaylistController {
       .map((track) => ({ ...track, canPlay: false }));
   }
 
+  private isLatestTrackChanged(currentPlaylist: Track[], latestTrack: Track): boolean {
+    return currentPlaylist[0].schedule_id !== latestTrack.schedule_id;
+  }
+
+  private prependLatestTrack(currentPlaylist: Track[], latestTrack: Track): Track[] {
+    return [latestTrack, ...currentPlaylist];
+  }
+
+  private calculateTrackEndDelayMs(track: Track, nowMs: number): number {
+    const trackEndTimeMs = getTrackEndTimeMs(track, this.host.getRetryDelayMs());
+    return trackEndTimeMs - nowMs;
+  }
+
+  private shouldPromoteNextTrack(nextTrack: Track, audioCurrentTime: number | null): boolean {
+    return (
+      nextTrack.audioStartPosition !== undefined &&
+      audioCurrentTime !== null &&
+      !!nextTrack.canPlay &&
+      audioCurrentTime >= nextTrack.audioStartPosition
+    );
+  }
+
+  private calculateNextTrackWaitMs(nextTrack: Track, audioCurrentTime: number | null): number {
+    const timeUntilNextTrackStartSec =
+      nextTrack.audioStartPosition !== undefined
+        ? Math.max(0, nextTrack.audioStartPosition - (audioCurrentTime || 0))
+        : this.host.getRetryDelayMs() / 1000;
+    return timeUntilNextTrackStartSec * 1000;
+  }
+
   private findPreviousTrack(track: Track, playlist: Track[]): Track | undefined {
     return track.schedule_id === playlist[0].schedule_id ? playlist[1] : playlist[0];
   }
@@ -255,23 +279,15 @@ export class PlaylistController {
     );
     if (currentIndex > 0) {
       const nextTrack = playlist[currentIndex - 1];
-      if (
-        nextTrack.audioStartPosition !== undefined &&
-        audioCurrentTime !== null &&
-        nextTrack.canPlay &&
-        audioCurrentTime >= nextTrack.audioStartPosition
-      ) {
+      if (this.shouldPromoteNextTrack(nextTrack, audioCurrentTime)) {
         this.host.setCurrentlyPlaying(nextTrack);
         const timeoutMs = getTrackEndTimeFromNowMs(nextTrack, this.host.getRetryDelayMs());
         this.host.setCurrentlyPlayingRemainingMs(null);
         this.host.scheduleCurrentTrackAdvance(timeoutMs);
       } else {
-        const timeUntilNextTrackStartSec =
-          nextTrack.audioStartPosition !== undefined
-            ? Math.max(0, nextTrack.audioStartPosition - (audioCurrentTime || 0))
-            : this.host.getRetryDelayMs() / 1000;
+        const timeUntilNextTrackStartMs = this.calculateNextTrackWaitMs(nextTrack, audioCurrentTime);
         this.host.setCurrentlyPlayingRemainingMs(null);
-        this.host.scheduleCurrentTrackAdvance(timeUntilNextTrackStartSec * 1000);
+        this.host.scheduleCurrentTrackAdvance(timeUntilNextTrackStartMs);
       }
     }
   }

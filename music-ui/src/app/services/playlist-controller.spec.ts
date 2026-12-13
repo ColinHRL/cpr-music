@@ -48,16 +48,20 @@ describe('PlaylistController', () => {
   let station: Station;
   let playlist: Track[];
   let currentlyPlaying: Track | null;
+  let audioCurrentTime: number | null;
   let setPlaylistCalls: Track[][];
   let setCurrentlyPlayingCalls: Array<Track | null>;
+  let scheduledAdvanceDelaysMs: number[];
 
   beforeEach(() => {
     http = new HttpClientMock();
     station = { id: 'indie', playlistUrl: 'u1' } as Station;
     playlist = [];
     currentlyPlaying = null;
+    audioCurrentTime = null;
     setPlaylistCalls = [];
     setCurrentlyPlayingCalls = [];
+    scheduledAdvanceDelaysMs = [];
     let lastPollingTimestamp: number | null = null;
     let retryCount = 0;
     let playlistRequestVersion = 0;
@@ -100,9 +104,11 @@ describe('PlaylistController', () => {
         playlistRequestSubscription = value;
       },
       audioStreamController: {
-        getCurrentTime: () => null,
+        getCurrentTime: () => audioCurrentTime,
       },
-      scheduleCurrentTrackAdvance: vi.fn(),
+      scheduleCurrentTrackAdvance: (delayMs: number) => {
+        scheduledAdvanceDelaysMs.push(delayMs);
+      },
       cancelPlaylistRequest: () => {
         playlistRequestSubscription?.unsubscribe();
         playlistRequestSubscription = null;
@@ -175,5 +181,38 @@ describe('PlaylistController', () => {
     controller.reconcileTimersOnVisibility();
 
     expect(host.reconcileTimersOnVisibility).toHaveBeenCalledTimes(1);
+  });
+
+  it('promotes the next track once audio reaches its start position', () => {
+    const nextTrack = createTrack(200, {
+      runtime: '00:00:10',
+      audioStartPosition: 90,
+      canPlay: true,
+    });
+    const currentTrack = createTrack(199, { audioStartPosition: 80, canPlay: true });
+    playlist = [nextTrack, currentTrack];
+    currentlyPlaying = currentTrack;
+    audioCurrentTime = 95;
+
+    controller.playNextTrack();
+
+    expect(setCurrentlyPlayingCalls).toEqual([nextTrack]);
+    expect(scheduledAdvanceDelaysMs).toEqual([10000]);
+  });
+
+  it('waits for the next track start when audio has not reached it yet', () => {
+    const nextTrack = createTrack(300, {
+      audioStartPosition: 120,
+      canPlay: true,
+    });
+    const currentTrack = createTrack(299, { audioStartPosition: 100, canPlay: true });
+    playlist = [nextTrack, currentTrack];
+    currentlyPlaying = currentTrack;
+    audioCurrentTime = 110;
+
+    controller.playNextTrack();
+
+    expect(setCurrentlyPlayingCalls).toHaveLength(0);
+    expect(scheduledAdvanceDelaysMs).toEqual([10000]);
   });
 });
