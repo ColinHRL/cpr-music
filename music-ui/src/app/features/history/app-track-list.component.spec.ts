@@ -4,41 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppTrackListComponent } from './app-track-list.component';
 import { MusicService } from '../../services';
 import { Track } from '../../shared/models';
-
-function createTrack(scheduleId: number, overrides: Partial<Track> = {}): Track {
-  return {
-    album: '',
-    artist: `Artist ${scheduleId}`,
-    cat_num: '',
-    composer: '',
-    conductor: '',
-    date: '2026-01-01',
-    icon_path: '',
-    image_url: '',
-    in_key: '',
-    info_url_line_2: '',
-    info_url_line_3: '',
-    label: '',
-    label_num: '',
-    line_1: '',
-    line_2: '',
-    line_3: '',
-    link_path: '',
-    opus: '',
-    orchestra: '',
-    runtime: '00:03:00',
-    schedule_id: scheduleId,
-    soloist1: '',
-    soloist2: '',
-    soloist3: '',
-    soloist4: '',
-    soloist5: '',
-    soloist6: '',
-    time: '12:00:00',
-    title: `Track ${scheduleId}`,
-    ...overrides,
-  };
-}
+import { createTrackFixture } from '../../testing/track-factory';
 
 describe('AppTrackListComponent', () => {
   let playlist$: BehaviorSubject<Track[]>;
@@ -49,7 +15,7 @@ describe('AppTrackListComponent', () => {
   let component: AppTrackListComponent;
 
   beforeEach(() => {
-    playlist$ = new BehaviorSubject<Track[]>([createTrack(100), createTrack(99)]);
+    playlist$ = new BehaviorSubject<Track[]>([createTrackFixture(100), createTrackFixture(99)]);
     currentlyPlaying$ = new BehaviorSubject<Track | null>(null);
     isPlaying$ = new BehaviorSubject<boolean>(false);
     togglePlayPause = vi.fn();
@@ -75,7 +41,7 @@ describe('AppTrackListComponent', () => {
   });
 
   it('toggles playback when selecting the currently playing track', () => {
-    currentlyPlaying$.next(createTrack(100));
+    currentlyPlaying$.next(createTrackFixture(100));
 
     component.playTrack(100);
 
@@ -84,7 +50,7 @@ describe('AppTrackListComponent', () => {
   });
 
   it('seeks when selecting a different track', () => {
-    currentlyPlaying$.next(createTrack(100));
+    currentlyPlaying$.next(createTrackFixture(100));
 
     component.playTrack(99);
 
@@ -93,7 +59,7 @@ describe('AppTrackListComponent', () => {
   });
 
   it('reports playback status based on active track id and play state', () => {
-    currentlyPlaying$.next(createTrack(100));
+    currentlyPlaying$.next(createTrackFixture(100));
     isPlaying$.next(true);
     expect(component.isTrackPlaying(100)).toBe(true);
 
@@ -103,7 +69,7 @@ describe('AppTrackListComponent', () => {
   });
 
   it('builds encoded streaming search URLs from track metadata', () => {
-    const track = createTrack(100, {
+    const track = createTrackFixture(100, {
       title: 'Song Name',
       artist: 'Artist Name',
     });

@@ -7,6 +7,7 @@ import { STATIONS } from '../shared/models';
 import { Track } from '../shared/models';
 import { scheduleManagedTimer } from './managed-timer';
 import { asHtmlAudioElement, MockAudioElement } from '../testing/mock-audio-element';
+import { createTrackFixture } from '../testing/track-factory';
 
 function createAudioElementRef(): HTMLAudioElement {
   return asHtmlAudioElement(new MockAudioElement());
@@ -28,41 +29,6 @@ class HttpClientMock {
     }
     return request;
   }
-}
-
-function createTrack(scheduleId: number, overrides: Partial<Track> = {}): Track {
-  return {
-    album: '',
-    artist: `Artist ${scheduleId}`,
-    cat_num: '',
-    composer: '',
-    conductor: '',
-    date: '2026-01-01',
-    icon_path: '',
-    image_url: '',
-    in_key: '',
-    info_url_line_2: '',
-    info_url_line_3: '',
-    label: '',
-    label_num: '',
-    line_1: '',
-    line_2: '',
-    line_3: '',
-    link_path: '',
-    opus: '',
-    orchestra: '',
-    runtime: '00:03:00',
-    schedule_id: scheduleId,
-    soloist1: '',
-    soloist2: '',
-    soloist3: '',
-    soloist4: '',
-    soloist5: '',
-    soloist6: '',
-    time: '12:00:00',
-    title: `Track ${scheduleId}`,
-    ...overrides,
-  };
 }
 
 describe('music service', () => {
@@ -91,14 +57,16 @@ describe('music service', () => {
     service.switchStation('classical');
     const classicalRequest = httpClient.expectRequest(STATIONS.classical.playlistUrl);
 
-    indieRequest.next([createTrack(100, { title: 'Old Indie Track', artist: 'Indie Artist' })]);
+    indieRequest.next([
+      createTrackFixture(100, { title: 'Old Indie Track', artist: 'Indie Artist' }),
+    ]);
     indieRequest.complete();
 
     expect(service.currentStation.value.id).toBe('classical');
     expect(service.playlist.value).toEqual([]);
     expect(service.currentlyPlaying.value).toBeNull();
 
-    const classicalTrack = createTrack(200, {
+    const classicalTrack = createTrackFixture(200, {
       title: 'Current Classical Track',
       artist: 'Classical Artist',
     });
@@ -120,7 +88,7 @@ describe('music service', () => {
     expect(httpClient.get).toHaveBeenCalledTimes(1);
 
     const request = httpClient.expectRequest(STATIONS.indie.playlistUrl);
-    request.next([createTrack(100)]);
+    request.next([createTrackFixture(100)]);
     request.complete();
 
     service.setAudioElement(createAudioElementRef());
@@ -156,7 +124,7 @@ describe('music service', () => {
     service['scheduleCurrentTrackAdvance'](1000);
     service.ngOnDestroy();
 
-    request.next([createTrack(300)]);
+    request.next([createTrackFixture(300)]);
     request.complete();
     vi.runAllTimers();
 

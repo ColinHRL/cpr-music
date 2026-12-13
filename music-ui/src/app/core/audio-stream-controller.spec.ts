@@ -3,47 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioStreamController } from './audio-stream-controller';
 import { createManagedTimer } from '../services/managed-timer';
 import { Station } from '../shared/models/stations';
-import { Track } from '../shared/models/track';
 import { asHtmlAudioElement, MockAudioElement } from '../testing/mock-audio-element';
+import { createTrackFixture } from '../testing/track-factory';
 
 function createAudioElementRef(): { mock: MockAudioElement; element: HTMLAudioElement } {
   const mock = new MockAudioElement();
   return { mock, element: asHtmlAudioElement(mock) };
-}
-
-function createTrack(scheduleId: number): Track {
-  return {
-    album: '',
-    artist: `Artist ${scheduleId}`,
-    cat_num: '',
-    composer: '',
-    conductor: '',
-    date: '2026-01-01',
-    icon_path: '',
-    image_url: '',
-    in_key: '',
-    info_url_line_2: '',
-    info_url_line_3: '',
-    label: '',
-    label_num: '',
-    line_1: '',
-    line_2: '',
-    line_3: '',
-    link_path: '',
-    opus: '',
-    orchestra: '',
-    runtime: '00:03:00',
-    schedule_id: scheduleId,
-    soloist1: '',
-    soloist2: '',
-    soloist3: '',
-    soloist4: '',
-    soloist5: '',
-    soloist6: '',
-    time: '12:00:00',
-    title: `Track ${scheduleId}`,
-    canPlay: false,
-  };
 }
 
 function createStation(streamUrls: string[]): Station {
@@ -69,7 +34,7 @@ describe('audio stream controller', () => {
     const isPlaying = new BehaviorSubject(true);
     const audioError = new BehaviorSubject<string | null>(null);
     const streamRetryTimer = createManagedTimer();
-    const playlist = [createTrack(100), createTrack(99)];
+    const playlist = [createTrackFixture(100), createTrackFixture(99)];
     const currentTrack = playlist[0];
     const setPlaylist = vi.fn();
     const controller = new AudioStreamController({
@@ -104,7 +69,7 @@ describe('audio stream controller', () => {
     const isPlaying = new BehaviorSubject(true);
     const audioError = new BehaviorSubject<string | null>(null);
     const streamRetryTimer = createManagedTimer();
-    const playlist = [createTrack(100), createTrack(99)];
+    const playlist = [createTrackFixture(100), createTrackFixture(99)];
     const currentTrack = playlist[0];
     const setPlaylist = vi.fn();
     const controller = new AudioStreamController({

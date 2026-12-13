@@ -4,40 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioPlayerComponent } from './audio-player.component';
 import { MusicService } from '../../services';
 import { Track } from '../../shared/models';
-
-function createTrack(scheduleId: number): Track {
-  return {
-    album: '',
-    artist: `Artist ${scheduleId}`,
-    cat_num: '',
-    composer: '',
-    conductor: '',
-    date: '2026-01-01',
-    icon_path: '',
-    image_url: '',
-    in_key: '',
-    info_url_line_2: '',
-    info_url_line_3: '',
-    label: '',
-    label_num: '',
-    line_1: '',
-    line_2: '',
-    line_3: '',
-    link_path: '',
-    opus: '',
-    orchestra: '',
-    runtime: '00:03:00',
-    schedule_id: scheduleId,
-    soloist1: '',
-    soloist2: '',
-    soloist3: '',
-    soloist4: '',
-    soloist5: '',
-    soloist6: '',
-    time: '12:00:00',
-    title: `Track ${scheduleId}`,
-  };
-}
+import { createTrackFixture } from '../../testing/track-factory';
 
 describe('AudioPlayerComponent', () => {
   let setAudioElement: ReturnType<typeof vi.fn>;
@@ -55,7 +22,7 @@ describe('AudioPlayerComponent', () => {
           useValue: {
             isPlaying: new BehaviorSubject<boolean>(false),
             audioError: new BehaviorSubject<string | null>(null),
-            currentlyPlaying: new BehaviorSubject<Track | null>(createTrack(100)),
+            currentlyPlaying: new BehaviorSubject<Track | null>(createTrackFixture(100)),
             setAudioElement,
             togglePlayPause,
           },
