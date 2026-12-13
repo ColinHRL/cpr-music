@@ -19,6 +19,7 @@ import {
   prependLatestTrack,
   shouldPromoteNextTrack,
 } from './playlist-transition-utils';
+import { applyPreviousTrackTiming, findPreviousTrack } from './playlist-track-timing-utils';
 
 export interface MusicHost {
   http: {
@@ -178,7 +179,7 @@ export class PlaylistController {
         return lagCompensationDelayMs;
       }
 
-      this.updatePreviousTrackTiming(track);
+      applyPreviousTrackTiming(track, findPreviousTrack(track, currentPlaylist), Date.now());
     } else {
       track.audioStartPosition = 0;
       this.host.setCurrentlyPlaying(track);
@@ -214,40 +215,6 @@ export class PlaylistController {
     });
 
     return timeDiffMs;
-  }
-
-  private updatePreviousTrackTiming(track: Track): void {
-    const previousTrack = this.findPreviousTrack(track, this.host.getPlaylist());
-    if (!previousTrack) {
-      track.audioStartPosition = 0;
-      return;
-    }
-
-    const currentTrackStartTime = track.clientStartTime ?? Date.now();
-    previousTrack.clientEndTime = currentTrackStartTime;
-    previousTrack.audioEndPosition =
-      (previousTrack.audioStartPosition || 0) +
-      (currentTrackStartTime - (previousTrack.clientStartTime || 0)) / 1000;
-    this.updateTrackRuntimeFromAudioPositions(previousTrack);
-    track.audioStartPosition = previousTrack.audioEndPosition || 0;
-  }
-
-  private findPreviousTrack(track: Track, playlist: Track[]): Track | undefined {
-    return track.schedule_id === playlist[0].schedule_id ? playlist[1] : playlist[0];
-  }
-
-  private updateTrackRuntimeFromAudioPositions(track: Track): void {
-    if (track.audioStartPosition === undefined || track.audioEndPosition === undefined) {
-      return;
-    }
-
-    const actualRuntimeSec = track.audioEndPosition - track.audioStartPosition;
-    const hours = Math.floor(actualRuntimeSec / 3600);
-    const minutes = Math.floor((actualRuntimeSec % 3600) / 60);
-    const seconds = Math.floor(actualRuntimeSec % 60);
-    track.runtime = `${hours.toString().padStart(2, '0')}:${minutes
-      .toString()
-      .padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   }
 
   playNextTrack(): void {
