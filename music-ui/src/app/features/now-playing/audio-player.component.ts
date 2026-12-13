@@ -1,8 +1,6 @@
 import { Component, ViewChild, AfterViewInit, ElementRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { filter } from 'rxjs/operators';
 import { MusicService } from '../../services';
-import { Track } from '../../shared/models';
 
 @Component({
   selector: 'app-audio-player',
@@ -17,9 +15,6 @@ export class AudioPlayerComponent implements AfterViewInit {
 
   readonly isPlaying = toSignal(this.musicService.isPlaying, { requireSync: true });
   readonly audioError = toSignal(this.musicService.audioError, { requireSync: true });
-  readonly liveTrack = toSignal(
-    this.musicService.currentlyPlaying.pipe(filter((t): t is Track => t !== null)),
-  );
 
   readonly volume = signal(1);
   readonly muted = signal(false);
