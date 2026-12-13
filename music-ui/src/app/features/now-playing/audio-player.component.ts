@@ -1,4 +1,4 @@
-import { Component, ViewChild, AfterViewInit, inject, signal } from '@angular/core';
+import { Component, ViewChild, AfterViewInit, ElementRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs/operators';
 import { MusicService } from '../../services';
@@ -11,7 +11,7 @@ import { Track } from '../../shared/models';
   styleUrl: './audio-player.component.css',
 })
 export class AudioPlayerComponent implements AfterViewInit {
-  @ViewChild('audioPlayer') audioPlayer: any;
+  @ViewChild('audioPlayer') audioPlayer?: ElementRef<HTMLAudioElement>;
 
   private musicService = inject(MusicService);
 
@@ -27,8 +27,9 @@ export class AudioPlayerComponent implements AfterViewInit {
   constructor() {}
 
   ngAfterViewInit(): void {
-    if (this.audioPlayer?.nativeElement) {
-      this.musicService.setAudioElement(this.audioPlayer.nativeElement);
+    const audioElement = this.audioPlayer?.nativeElement;
+    if (audioElement) {
+      this.musicService.setAudioElement(audioElement);
     }
   }
 
@@ -39,18 +40,20 @@ export class AudioPlayerComponent implements AfterViewInit {
   toggleMute(): void {
     const nowMuted = !this.muted();
     this.muted.set(nowMuted);
-    if (this.audioPlayer?.nativeElement) {
-      this.audioPlayer.nativeElement.muted = nowMuted;
+    const audioElement = this.audioPlayer?.nativeElement;
+    if (audioElement) {
+      audioElement.muted = nowMuted;
     }
   }
 
   onVolumeChange(event: Event): void {
     const slider = parseFloat((event.target as HTMLInputElement).value);
     this.volume.set(slider);
-    if (this.audioPlayer?.nativeElement) {
+    const audioElement = this.audioPlayer?.nativeElement;
+    if (audioElement) {
       // Use a quadratic curve so perceived loudness changes evenly across the slider.
       // Linear amplitude doesn't match human hearing; squaring it does.
-      this.audioPlayer.nativeElement.volume = slider * slider;
+      audioElement.volume = slider * slider;
     }
   }
 }
