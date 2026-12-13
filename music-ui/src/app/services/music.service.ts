@@ -6,6 +6,7 @@ import {
   clearManagedTimer,
   createManagedTimer,
   ManagedTimer,
+  reconcileManagedTimer,
   scheduleManagedTimer,
 } from './managed-timer';
 import { Station, StationId, STATIONS } from '../shared/models/stations';
@@ -249,9 +250,17 @@ export class MusicService implements OnDestroy {
       setTimeUntilNextPollMs: (value: number | null) => this.timeUntilNextPollMsSubject.next(value),
       setAudioError: (message: string | null) => this.audioErrorSubject.next(message),
       getPlaylistTimer: this.getPlaylistTimer,
-      currentlyPlayingEndTimer: this.currentlyPlayingEndTimer,
       lagTimer: this.lagTimer,
-      streamRetryTimer: this.streamRetryTimer,
+      reconcileTimersOnVisibility: () => {
+        for (const timer of [
+          this.streamRetryTimer,
+          this.lagTimer,
+          this.currentlyPlayingEndTimer,
+          this.getPlaylistTimer,
+        ]) {
+          reconcileManagedTimer(timer);
+        }
+      },
       getLastPollingTimestamp: () => this.lastPollingTimestamp,
       setLastPollingTimestamp: (value: number | null) => {
         this.lastPollingTimestamp = value;

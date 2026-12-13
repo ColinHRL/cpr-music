@@ -81,9 +81,8 @@ describe('PlaylistController', () => {
       setTimeUntilNextPollMs: vi.fn(),
       setAudioError: vi.fn(),
       getPlaylistTimer: createManagedTimer(),
-      currentlyPlayingEndTimer: createManagedTimer(),
       lagTimer: createManagedTimer(),
-      streamRetryTimer: createManagedTimer(),
+      reconcileTimersOnVisibility: vi.fn(),
       getLastPollingTimestamp: () => lastPollingTimestamp,
       setLastPollingTimestamp: (value: number | null) => {
         lastPollingTimestamp = value;
@@ -170,5 +169,11 @@ describe('PlaylistController', () => {
 
     // the getPlaylistTimer should have a callback scheduled (retry)
     expect(host.getPlaylistTimer.callback).not.toBeNull();
+  });
+
+  it('delegates visibility reconciliation to the host', () => {
+    controller.reconcileTimersOnVisibility();
+
+    expect(host.reconcileTimersOnVisibility).toHaveBeenCalledTimes(1);
   });
 });

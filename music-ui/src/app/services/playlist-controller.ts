@@ -3,7 +3,6 @@ import {
   ManagedTimer,
   scheduleManagedTimer,
   clearManagedTimer,
-  reconcileManagedTimer,
 } from './managed-timer';
 import { Track } from '../shared/models/track';
 import { Station, StationId } from '../shared/models/stations';
@@ -26,9 +25,8 @@ export interface MusicHost {
   setTimeUntilNextPollMs: (value: number | null) => void;
   setAudioError: (message: string | null) => void;
   getPlaylistTimer: ManagedTimer;
-  currentlyPlayingEndTimer: ManagedTimer;
   lagTimer: ManagedTimer;
-  streamRetryTimer: ManagedTimer;
+  reconcileTimersOnVisibility: () => void;
   getLastPollingTimestamp: () => number | null;
   setLastPollingTimestamp: (value: number | null) => void;
   getRetryDelayMs: () => number;
@@ -279,13 +277,6 @@ export class PlaylistController {
   }
 
   reconcileTimersOnVisibility(): void {
-    for (const timer of [
-      this.host.streamRetryTimer,
-      this.host.lagTimer,
-      this.host.currentlyPlayingEndTimer,
-      this.host.getPlaylistTimer,
-    ]) {
-      reconcileManagedTimer(timer);
-    }
+    this.host.reconcileTimersOnVisibility();
   }
 }
