@@ -47,11 +47,7 @@ export interface MusicHost {
 }
 
 export class PlaylistController {
-  private host: MusicHost;
-
-  constructor(host: MusicHost) {
-    this.host = host;
-  }
+  constructor(private readonly host: MusicHost) {}
 
   getPlaylist(): void {
     clearManagedTimer(this.host.getPlaylistTimer);
@@ -253,7 +249,7 @@ export class PlaylistController {
       .padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   }
 
-  public playNextTrack(): void {
+  playNextTrack(): void {
     const playlist = this.host.getPlaylist();
     const audioCurrentTime = this.host.audioStreamController.getCurrentTime();
     const currentIndex = playlist.findIndex(
@@ -282,7 +278,7 @@ export class PlaylistController {
     }
   }
 
-  public reconcileTimersOnVisibility(): void {
+  reconcileTimersOnVisibility(): void {
     for (const timer of [
       this.host.streamRetryTimer,
       this.host.lagTimer,
