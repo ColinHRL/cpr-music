@@ -143,6 +143,25 @@ describe('music service', () => {
     expect(httpClient.get).toHaveBeenCalledTimes(1);
   });
 
+  it('does nothing when switching to the already active station', () => {
+    service.switchStation('indie');
+
+    expect(service.currentStation.value.id).toBe('indie');
+    expect(httpClient.get).not.toHaveBeenCalled();
+  });
+
+  it('restarts playback stream when switching stations with an attached audio element', () => {
+    const hasAudioElementSpy = vi.spyOn(service['playbackService'], 'hasAudioElement');
+    const startStationStreamSpy = vi.spyOn(service['playbackService'], 'startStationStream');
+    hasAudioElementSpy.mockReturnValue(true);
+
+    service.switchStation('news');
+
+    expect(service.currentStation.value.id).toBe('news');
+    expect(startStationStreamSpy).toHaveBeenCalledWith(STATIONS.news);
+    expect(httpClient.get).toHaveBeenCalledWith(STATIONS.news.playlistUrl);
+  });
+
   it('cancels pending work on destroy', () => {
     vi.useFakeTimers();
 
