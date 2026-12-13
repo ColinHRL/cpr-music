@@ -57,8 +57,8 @@ describe('playlist-transition-utils', () => {
     const nextTrack = createTrackFixture(40, { audioStartPosition: 55 });
 
     expect(calculateNextTrackWaitMs(nextTrack, 50, PLAYLIST_RETRY_DELAY_MS)).toBe(5000);
-    expect(
-      calculateNextTrackWaitMs(createTrackFixture(41), null, PLAYLIST_RETRY_DELAY_MS),
-    ).toBe(PLAYLIST_RETRY_DELAY_MS);
+    expect(calculateNextTrackWaitMs(createTrackFixture(41), null, PLAYLIST_RETRY_DELAY_MS)).toBe(
+      PLAYLIST_RETRY_DELAY_MS,
+    );
   });
 });

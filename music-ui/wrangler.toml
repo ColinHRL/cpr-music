@@ -1,0 +1,2 @@
+name = "cpr-music"
+pages_build_output_dir = "dist/music-ui/browser"

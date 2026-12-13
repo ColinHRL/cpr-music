@@ -1,16 +1,8 @@
 import { Subscription, Observable } from 'rxjs';
-import {
-  ManagedTimer,
-  scheduleManagedTimer,
-  clearManagedTimer,
-} from './managed-timer';
+import { ManagedTimer, scheduleManagedTimer, clearManagedTimer } from './managed-timer';
 import { Track } from '../shared/models/track';
 import { Station, StationId } from '../shared/models/stations';
-import {
-  normalizePlaylist,
-  getTrackEndTimeFromNowMs,
-  parseMountainTime,
-} from './playlist-utils';
+import { normalizePlaylist, getTrackEndTimeFromNowMs, parseMountainTime } from './playlist-utils';
 import {
   calculateNextTrackWaitMs,
   calculateTrackEndDelayMs,

@@ -25,6 +25,15 @@ Quality check (pre-PR)
 - cd music-ui
 - npm run check
 
+Cloudflare Pages deployment
+
+- Pushes to `trunk` build and deploy the app through `.github/workflows/deploy-cloudflare.yml`.
+- Configure these repository GitHub Actions secrets before deployment:
+  - `CLOUDFLARE_ACCOUNT_ID`
+  - `CLOUDFLARE_API_TOKEN` with access to the `cpr-music` Pages project
+- The Cloudflare Pages project name is `cpr-music`; the deployed build directory is `music-ui/dist/music-ui/browser`.
+- The deployment workflow can also be started manually from the Actions tab.
+
 Project layout
 
 - music-ui/: Angular 21 UI app (source, tests, config)

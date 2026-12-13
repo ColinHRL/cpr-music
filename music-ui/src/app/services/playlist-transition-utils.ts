@@ -15,7 +15,11 @@ export function prependLatestTrack(currentPlaylist: Track[], latestTrack: Track)
   return [latestTrack, ...currentPlaylist];
 }
 
-export function calculateTrackEndDelayMs(track: Track, nowMs: number, retryDelayMs: number): number {
+export function calculateTrackEndDelayMs(
+  track: Track,
+  nowMs: number,
+  retryDelayMs: number,
+): number {
   const trackEndTimeMs = getTrackEndTimeMs(track, retryDelayMs);
   return trackEndTimeMs - nowMs;
 }
