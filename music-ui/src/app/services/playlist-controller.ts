@@ -1,5 +1,4 @@
-import { HttpClient } from '@angular/common/http';
-import { Subscription } from 'rxjs';
+import { Subscription, Observable } from 'rxjs';
 import {
   ManagedTimer,
   scheduleManagedTimer,
@@ -16,7 +15,9 @@ import {
 } from './playlist-utils';
 
 export interface MusicHost {
-  http: HttpClient;
+  http: {
+    get<T>(url: string): Observable<T>;
+  };
   currentStation: { value: Station };
   playlist: { value: Track[]; next: (p: Track[]) => void };
   currentlyPlaying: { value: Track | null; next: (t: Track | null) => void };

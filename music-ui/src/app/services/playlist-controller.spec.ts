@@ -1,48 +1,76 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { Subject } from 'rxjs';
 import { createManagedTimer } from './managed-timer';
-import { PlaylistController } from './playlist-controller';
+import { MusicHost, PlaylistController } from './playlist-controller';
+import { Station, Track } from '../shared/models';
 
-function createTrack(id: number, overrides: any = {}) {
+function createTrack(id: number, overrides: Partial<Track> = {}): Track {
   return {
+    album: '',
+    cat_num: '',
+    composer: '',
+    conductor: '',
+    icon_path: '',
+    image_url: '',
+    in_key: '',
+    info_url_line_2: '',
+    info_url_line_3: '',
+    label: '',
+    label_num: '',
+    line_1: '',
+    line_2: '',
+    line_3: '',
+    link_path: '',
+    opus: '',
+    orchestra: '',
     schedule_id: id,
     title: overrides.title ?? `Track ${id}`,
     artist: overrides.artist ?? `Artist ${id}`,
     date: overrides.date ?? '2026-01-01',
     time: overrides.time ?? '12:00:00',
     runtime: overrides.runtime ?? '00:03:00',
+    soloist1: '',
+    soloist2: '',
+    soloist3: '',
+    soloist4: '',
+    soloist5: '',
+    soloist6: '',
     ...overrides,
-  } as any;
+  };
 }
 
 class HttpClientMock {
-  readonly get = vi.fn((url: string) => {
-    const s = new Subject<any[]>();
-    this.requests.set(url, s);
+  readonly get = vi.fn(<T>(url: string) => {
+    const s = new Subject<T>();
+    this.requests.set(url, s as Subject<unknown>);
     return s.asObservable();
   });
-  private requests = new Map<string, Subject<any[]>>();
-  expectRequest(url: string) {
+  private requests = new Map<string, Subject<unknown>>();
+  expectRequest(url: string): Subject<Track[]> {
     const r = this.requests.get(url);
     if (!r) throw new Error(`No request for ${url}`);
-    return r;
+    return r as Subject<Track[]>;
   }
 }
 
 describe('PlaylistController', () => {
-  let host: any;
+  let host: MusicHost;
   let http: HttpClientMock;
   let controller: PlaylistController;
 
   beforeEach(() => {
     http = new HttpClientMock();
+    const station = { id: 'indie', playlistUrl: 'u1' } as Station;
 
     host = {
-      http,
-      currentStation: { value: { id: 'indie', playlistUrl: 'u1' } },
+      http: {
+        get: http.get as <T>(url: string) => import('rxjs').Observable<T>,
+      },
+      currentStation: { value: station },
       playlist: { value: [], next: vi.fn() },
       currentlyPlaying: { value: null, next: vi.fn() },
       timeUntilNextPollMs: { next: vi.fn() },
+      audioError: { next: vi.fn() },
       getPlaylistTimer: createManagedTimer(),
       currentlyPlayingEndTimer: createManagedTimer(),
       lagTimer: createManagedTimer(),
@@ -53,25 +81,17 @@ describe('PlaylistController', () => {
       retryCount: 0,
       lagCompensatedTrackIds: new Set<number>(),
       currentlyPlayingRemainingMs: null,
-      playbackRequestId: 0,
       playlistRequestVersion: 0,
       playlistRequestSubscription: null,
       audioStreamController: {
         getCurrentTime: () => null,
-        hasAudioElement: () => false,
-        setCurrentTime: () => {},
-        play: () => undefined,
-        pause: () => {},
-        isPaused: () => true,
       },
       scheduleCurrentTrackAdvance: vi.fn(),
-      clearTimers: vi.fn(),
       cancelPlaylistRequest: function () {
         this.playlistRequestVersion++;
         this.playlistRequestSubscription?.unsubscribe?.();
         this.playlistRequestSubscription = null;
       },
-      getStations: () => ({}),
     };
 
     controller = new PlaylistController(host);
@@ -91,7 +111,7 @@ describe('PlaylistController', () => {
 
     expect(host.playlist.next).toHaveBeenCalled();
     expect(host.currentlyPlaying.next).toHaveBeenCalled();
-    const passed = (host.playlist.next as any).mock.calls[0][0];
+    const passed = vi.mocked(host.playlist.next).mock.calls[0][0];
     expect(Array.isArray(passed)).toBe(true);
     expect(passed[0].schedule_id).toBe(100);
   });
@@ -103,7 +123,7 @@ describe('PlaylistController', () => {
 
     // simulate station switch / cancel
     host.cancelPlaylistRequest();
-    host.currentStation.value = { id: 'classical', playlistUrl: 'u2' };
+    host.currentStation.value = { id: 'classical', playlistUrl: 'u2' } as Station;
 
     // second request (new current station)
     controller.getPlaylist();
@@ -120,7 +140,7 @@ describe('PlaylistController', () => {
     req2.complete();
 
     expect(host.playlist.next).toHaveBeenCalled();
-    const passed = (host.playlist.next as any).mock.calls[0][0];
+    const passed = vi.mocked(host.playlist.next).mock.calls[0][0];
     expect(passed[0].schedule_id).toBe(2);
   });
 
