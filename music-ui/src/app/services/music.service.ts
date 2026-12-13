@@ -247,15 +247,10 @@ export class MusicService implements OnDestroy {
         this.retryCount = value;
       },
       lagCompensatedTrackIds: this.lagCompensatedTrackIds,
-      getCurrentlyPlayingRemainingMs: () => this.currentlyPlayingRemainingMs,
       setCurrentlyPlayingRemainingMs: (value: number | null) => {
         this.currentlyPlayingRemainingMs = value;
       },
       getPlaylistRequestVersion: () => this.playlistRequestVersion,
-      setPlaylistRequestVersion: (value: number) => {
-        this.playlistRequestVersion = value;
-      },
-      getPlaylistRequestSubscription: () => this.playlistRequestSubscription,
       setPlaylistRequestSubscription: (value: Subscription | null) => {
         this.playlistRequestSubscription = value;
       },

@@ -27,6 +27,11 @@ class MockAudioElement extends EventTarget {
   }
 }
 
+function createAudioElementRef(): { mock: MockAudioElement; element: HTMLAudioElement } {
+  const mock = new MockAudioElement();
+  return { mock, element: mock as unknown as HTMLAudioElement };
+}
+
 function createTrack(scheduleId: number): Track {
   return {
     album: '',
@@ -97,7 +102,7 @@ describe('audio stream controller', () => {
       getPlaylist: () => playlist,
       setPlaylist,
     });
-    const audio = new MockAudioElement() as unknown as HTMLAudioElement;
+    const { element: audio } = createAudioElementRef();
 
     controller.setAudioElement(audio);
     audio.dispatchEvent(new Event('stalled'));
@@ -132,7 +137,7 @@ describe('audio stream controller', () => {
       getPlaylist: () => playlist,
       setPlaylist,
     });
-    const audio = new MockAudioElement() as unknown as HTMLAudioElement;
+    const { element: audio } = createAudioElementRef();
 
     controller.setAudioElement(audio);
     audio.dispatchEvent(new Event('stalled'));
@@ -165,10 +170,10 @@ describe('audio stream controller', () => {
       getPlaylist: () => [],
       setPlaylist: vi.fn(),
     });
-    const audio = new MockAudioElement() as unknown as HTMLAudioElement;
+    const { mock, element: audio } = createAudioElementRef();
 
     controller.setAudioElement(audio);
-    (audio as unknown as MockAudioElement).error = { code: 1 };
+    mock.error = { code: 1 };
     audio.dispatchEvent(new Event('error'));
     vi.runAllTimers();
 
@@ -189,7 +194,7 @@ describe('audio stream controller', () => {
       getPlaylist: () => [],
       setPlaylist: vi.fn(),
     });
-    const audio = new MockAudioElement() as unknown as HTMLAudioElement;
+    const { mock, element: audio } = createAudioElementRef();
 
     controller.setAudioElement(audio);
     controller.startStationStream(createStation([]));
@@ -197,7 +202,7 @@ describe('audio stream controller', () => {
     expect(audioError.value).toBe('No stream URL is configured for this station.');
     expect(isPlaying.value).toBe(false);
     expect(audio.src).toBe('');
-    expect((audio as unknown as MockAudioElement).load).toHaveBeenCalledTimes(1);
-    expect((audio as unknown as MockAudioElement).play).not.toHaveBeenCalled();
+    expect(mock.load).toHaveBeenCalledTimes(1);
+    expect(mock.play).not.toHaveBeenCalled();
   });
 });

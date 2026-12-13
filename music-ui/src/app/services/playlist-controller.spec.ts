@@ -63,7 +63,6 @@ describe('PlaylistController', () => {
     const station = { id: 'indie', playlistUrl: 'u1' } as Station;
     let lastPollingTimestamp: number | null = null;
     let retryCount = 0;
-    let currentlyPlayingRemainingMs: number | null = null;
     let playlistRequestVersion = 0;
     let playlistRequestSubscription: Subscription | null = null;
 
@@ -91,15 +90,8 @@ describe('PlaylistController', () => {
         retryCount = value;
       },
       lagCompensatedTrackIds: new Set<number>(),
-      getCurrentlyPlayingRemainingMs: () => currentlyPlayingRemainingMs,
-      setCurrentlyPlayingRemainingMs: (value: number | null) => {
-        currentlyPlayingRemainingMs = value;
-      },
+      setCurrentlyPlayingRemainingMs: vi.fn(),
       getPlaylistRequestVersion: () => playlistRequestVersion,
-      setPlaylistRequestVersion: (value: number) => {
-        playlistRequestVersion = value;
-      },
-      getPlaylistRequestSubscription: () => playlistRequestSubscription,
       setPlaylistRequestSubscription: (value) => {
         playlistRequestSubscription = value;
       },
@@ -107,10 +99,10 @@ describe('PlaylistController', () => {
         getCurrentTime: () => null,
       },
       scheduleCurrentTrackAdvance: vi.fn(),
-      cancelPlaylistRequest: function () {
-        this.getPlaylistRequestSubscription()?.unsubscribe?.();
-        this.setPlaylistRequestSubscription(null);
-        this.setPlaylistRequestVersion(this.getPlaylistRequestVersion() + 1);
+      cancelPlaylistRequest: () => {
+        playlistRequestSubscription?.unsubscribe();
+        playlistRequestSubscription = null;
+        playlistRequestVersion++;
       },
     };
 

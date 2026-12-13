@@ -107,8 +107,10 @@ describe('AudioPlayerComponent', () => {
     const audio = fixture.nativeElement.querySelector('audio') as HTMLAudioElement;
     const slider = document.createElement('input');
     slider.value = '0.5';
+    const event = new Event('input');
+    Object.defineProperty(event, 'target', { value: slider });
 
-    component.onVolumeChange({ target: slider } as unknown as Event);
+    component.onVolumeChange(event);
 
     expect(component.volume()).toBe(0.5);
     expect(audio.volume).toBeCloseTo(0.25, 5);

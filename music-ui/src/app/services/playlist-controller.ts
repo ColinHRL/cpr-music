@@ -34,11 +34,8 @@ export interface MusicHost {
   getRetryCount: () => number;
   setRetryCount: (value: number) => void;
   lagCompensatedTrackIds: Set<number>;
-  getCurrentlyPlayingRemainingMs: () => number | null;
   setCurrentlyPlayingRemainingMs: (value: number | null) => void;
   getPlaylistRequestVersion: () => number;
-  setPlaylistRequestVersion: (value: number) => void;
-  getPlaylistRequestSubscription: () => Subscription | null;
   setPlaylistRequestSubscription: (value: Subscription | null) => void;
   audioStreamController: {
     getCurrentTime: () => number | null;

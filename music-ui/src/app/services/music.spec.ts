@@ -29,6 +29,10 @@ class MockAudioElement extends EventTarget {
   }
 }
 
+function createAudioElementRef(): HTMLAudioElement {
+  return new MockAudioElement() as unknown as HTMLAudioElement;
+}
+
 class HttpClientMock {
   readonly get = vi.fn((url: string) => {
     const request = new Subject<Track[]>();
@@ -130,17 +134,17 @@ describe('music service', () => {
   });
 
   it('does not refetch the playlist when the audio element is rebound', () => {
-    service.setAudioElement(new MockAudioElement() as unknown as HTMLAudioElement);
+    service.setAudioElement(createAudioElementRef());
     expect(httpClient.get).toHaveBeenCalledTimes(1);
 
-    service.setAudioElement(new MockAudioElement() as unknown as HTMLAudioElement);
+    service.setAudioElement(createAudioElementRef());
     expect(httpClient.get).toHaveBeenCalledTimes(1);
 
     const request = httpClient.expectRequest(STATIONS.indie.playlistUrl);
     request.next([createTrack(100)]);
     request.complete();
 
-    service.setAudioElement(new MockAudioElement() as unknown as HTMLAudioElement);
+    service.setAudioElement(createAudioElementRef());
     expect(httpClient.get).toHaveBeenCalledTimes(1);
   });
 
