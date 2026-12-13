@@ -102,11 +102,7 @@ export class PlaylistController {
     }
 
     if (this.host.getPlaylist().length === 0) {
-      for (let i = 1; i < normalizedTracks.length; i++) {
-        normalizedTracks[i].canPlay = false;
-      }
-
-      const playableTracks = normalizedTracks.filter((track) => track.title && track.artist);
+      const playableTracks = this.createInitialPlayableTracks(normalizedTracks);
       if (playableTracks.length === 0) {
         console.warn('[Music] No playable tracks found after normalization; retrying shortly');
         this.scheduleNextPoll(this.host.getRetryDelayMs());
@@ -214,7 +210,7 @@ export class PlaylistController {
   }
 
   private updatePreviousTrackTiming(track: Track): void {
-    const previousTrack = this.findPreviousTrack(track);
+    const previousTrack = this.findPreviousTrack(track, this.host.getPlaylist());
     if (!previousTrack) {
       track.audioStartPosition = 0;
       return;
@@ -229,10 +225,14 @@ export class PlaylistController {
     track.audioStartPosition = previousTrack.audioEndPosition || 0;
   }
 
-  private findPreviousTrack(track: Track): Track | undefined {
-    return track.schedule_id === this.host.getPlaylist()[0].schedule_id
-      ? this.host.getPlaylist()[1]
-      : this.host.getPlaylist()[0];
+  private createInitialPlayableTracks(normalizedTracks: Track[]): Track[] {
+    return normalizedTracks
+      .filter((track) => track.title && track.artist)
+      .map((track) => ({ ...track, canPlay: false }));
+  }
+
+  private findPreviousTrack(track: Track, playlist: Track[]): Track | undefined {
+    return track.schedule_id === playlist[0].schedule_id ? playlist[1] : playlist[0];
   }
 
   private updateTrackRuntimeFromAudioPositions(track: Track): void {
