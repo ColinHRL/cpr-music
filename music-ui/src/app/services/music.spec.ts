@@ -6,31 +6,10 @@ import { MusicService } from './';
 import { STATIONS } from '../shared/models';
 import { Track } from '../shared/models';
 import { scheduleManagedTimer } from './managed-timer';
-
-class MockAudioElement extends EventTarget {
-  src = '';
-  currentTime = 0;
-  paused = true;
-  error: { code: number } | null = null;
-  readonly load = vi.fn();
-  readonly play = vi.fn(async () => {
-    this.paused = false;
-    this.dispatchEvent(new Event('play'));
-  });
-  readonly pause = vi.fn(() => {
-    this.paused = true;
-    this.dispatchEvent(new Event('pause'));
-  });
-
-  removeAttribute(name: string): void {
-    if (name === 'src') {
-      this.src = '';
-    }
-  }
-}
+import { asHtmlAudioElement, MockAudioElement } from '../testing/mock-audio-element';
 
 function createAudioElementRef(): HTMLAudioElement {
-  return new MockAudioElement() as unknown as HTMLAudioElement;
+  return asHtmlAudioElement(new MockAudioElement());
 }
 
 class HttpClientMock {

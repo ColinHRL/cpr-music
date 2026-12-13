@@ -4,32 +4,11 @@ import { AudioStreamController } from './audio-stream-controller';
 import { createManagedTimer } from '../services/managed-timer';
 import { Station } from '../shared/models/stations';
 import { Track } from '../shared/models/track';
-
-class MockAudioElement extends EventTarget {
-  src = '';
-  currentTime = 0;
-  paused = true;
-  error: { code: number } | null = null;
-  readonly load = vi.fn();
-  readonly play = vi.fn(async () => {
-    this.paused = false;
-    this.dispatchEvent(new Event('play'));
-  });
-  readonly pause = vi.fn(() => {
-    this.paused = true;
-    this.dispatchEvent(new Event('pause'));
-  });
-
-  removeAttribute(name: string): void {
-    if (name === 'src') {
-      this.src = '';
-    }
-  }
-}
+import { asHtmlAudioElement, MockAudioElement } from '../testing/mock-audio-element';
 
 function createAudioElementRef(): { mock: MockAudioElement; element: HTMLAudioElement } {
   const mock = new MockAudioElement();
-  return { mock, element: mock as unknown as HTMLAudioElement };
+  return { mock, element: asHtmlAudioElement(mock) };
 }
 
 function createTrack(scheduleId: number): Track {
