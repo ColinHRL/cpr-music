@@ -40,8 +40,8 @@ export class MusicService implements OnDestroy {
   private readonly getPlaylistTimer: ManagedTimer = createManagedTimer();
   private readonly currentlyPlayingEndTimer: ManagedTimer = createManagedTimer();
   private lastPollingTimestamp: number | null = null;
-  private retryDelayMs = 5000;
-  private maxRetries = 5;
+  private readonly retryDelayMs = 5000;
+  private readonly maxRetries = 5;
   private retryCount = 0;
   private readonly lagCompensatedTrackIds = new Set<number>();
   private currentlyPlayingRemainingMs: number | null = null;
@@ -230,7 +230,7 @@ export class MusicService implements OnDestroy {
     }
 
     // Delegate timer reconciliation to playlist controller which centralizes scheduling behavior
-    this.playlistController?.reconcileTimersOnVisibility();
+    this.playlistController.reconcileTimersOnVisibility();
   };
 
   private createPlaylistHost(): MusicHost {
