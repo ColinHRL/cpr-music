@@ -13,6 +13,8 @@
 /music-ui/tmp/
 /music-ui/coverage/
 /music-ui/.angular/
+/music-ui/test-results/
+/music-ui/playwright-report/
 
 # Dependencies
 /node_modules/
