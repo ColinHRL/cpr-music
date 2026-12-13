@@ -1,13 +1,13 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
 import { ManagedTimer } from './managed-timer';
 import { AudioStreamController } from '../core/audio-stream-controller';
 import { Station } from '../shared/models/stations';
 import { Track } from '../shared/models/track';
 
 interface PlaybackInitOptions {
-  isPlaying: BehaviorSubject<boolean>;
-  audioError: BehaviorSubject<string | null>;
+  getIsPlaying: () => boolean;
+  setIsPlaying: (value: boolean) => void;
+  setAudioError: (message: string | null) => void;
   streamRetryTimer: ManagedTimer;
   getCurrentStation: () => Station;
   getCurrentTrack: () => Track | null;
@@ -22,8 +22,9 @@ export class PlaybackService {
   init(options: PlaybackInitOptions): void {
     if (this.audioStreamController) return;
     this.audioStreamController = new AudioStreamController({
-      isPlaying: options.isPlaying,
-      audioError: options.audioError,
+      getIsPlaying: options.getIsPlaying,
+      setIsPlaying: options.setIsPlaying,
+      setAudioError: options.setAudioError,
       streamRetryTimer: options.streamRetryTimer,
       getCurrentStation: options.getCurrentStation,
       getCurrentTrack: options.getCurrentTrack,

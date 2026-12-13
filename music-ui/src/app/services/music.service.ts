@@ -64,8 +64,9 @@ export class MusicService implements OnDestroy {
 
     // initialize playback service with host callbacks used by the audio controller
     this.playbackService.init({
-      isPlaying: this.isPlayingSubject,
-      audioError: this.audioErrorSubject,
+      getIsPlaying: () => this.isPlayingSubject.value,
+      setIsPlaying: (value: boolean) => this.isPlayingSubject.next(value),
+      setAudioError: (message: string | null) => this.audioErrorSubject.next(message),
       streamRetryTimer: this.streamRetryTimer,
       getCurrentStation: () => this.currentStationSubject.value,
       getCurrentTrack: () => this.currentlyPlayingSubject.value,

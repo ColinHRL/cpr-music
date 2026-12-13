@@ -1,4 +1,3 @@
-import { BehaviorSubject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioStreamController } from './audio-stream-controller';
 import { createManagedTimer } from '../services/managed-timer';
@@ -26,15 +25,20 @@ describe('audio stream controller', () => {
   it('cancels a pending retry after the stream recovers', () => {
     vi.useFakeTimers();
 
-    const isPlaying = new BehaviorSubject(true);
-    const audioError = new BehaviorSubject<string | null>(null);
+    let isPlaying = true;
+    let audioError: string | null = null;
     const streamRetryTimer = createManagedTimer();
     const playlist = [createTrackFixture(100), createTrackFixture(99)];
     const currentTrack = playlist[0];
     const setPlaylist = vi.fn();
     const controller = new AudioStreamController({
-      isPlaying,
-      audioError,
+      getIsPlaying: () => isPlaying,
+      setIsPlaying: (value: boolean) => {
+        isPlaying = value;
+      },
+      setAudioError: (message: string | null) => {
+        audioError = message;
+      },
       streamRetryTimer,
       getCurrentStation: () => createStation(['https://primary', 'https://fallback']),
       getCurrentTrack: () => currentTrack,
@@ -46,14 +50,14 @@ describe('audio stream controller', () => {
     controller.setAudioElement(audio);
     audio.dispatchEvent(new Event('stalled'));
 
-    expect(audioError.value).toBe('Reconnecting... (attempt 1/5)');
+    expect(audioError).toBe('Reconnecting... (attempt 1/5)');
     expect(streamRetryTimer.callback).not.toBeNull();
 
     audio.dispatchEvent(new Event('loadeddata'));
     vi.runAllTimers();
 
     expect(audio.src).toBe('');
-    expect(audioError.value).toBeNull();
+    expect(audioError).toBeNull();
     expect(setPlaylist).not.toHaveBeenCalled();
     expect(streamRetryTimer.callback).toBeNull();
   });
@@ -61,15 +65,20 @@ describe('audio stream controller', () => {
   it('coalesces repeated failure events into a single retry attempt', () => {
     vi.useFakeTimers();
 
-    const isPlaying = new BehaviorSubject(true);
-    const audioError = new BehaviorSubject<string | null>(null);
+    let isPlaying = true;
+    let audioError: string | null = null;
     const streamRetryTimer = createManagedTimer();
     const playlist = [createTrackFixture(100), createTrackFixture(99)];
     const currentTrack = playlist[0];
     const setPlaylist = vi.fn();
     const controller = new AudioStreamController({
-      isPlaying,
-      audioError,
+      getIsPlaying: () => isPlaying,
+      setIsPlaying: (value: boolean) => {
+        isPlaying = value;
+      },
+      setAudioError: (message: string | null) => {
+        audioError = message;
+      },
       streamRetryTimer,
       getCurrentStation: () => createStation(['https://primary', 'https://fallback']),
       getCurrentTrack: () => currentTrack,
@@ -82,7 +91,7 @@ describe('audio stream controller', () => {
     audio.dispatchEvent(new Event('stalled'));
     audio.dispatchEvent(new Event('stalled'));
 
-    expect(audioError.value).toBe('Reconnecting... (attempt 1/5)');
+    expect(audioError).toBe('Reconnecting... (attempt 1/5)');
 
     vi.advanceTimersByTime(1000);
 
@@ -97,12 +106,17 @@ describe('audio stream controller', () => {
   it('ignores aborted media errors triggered by stream transitions', () => {
     vi.useFakeTimers();
 
-    const isPlaying = new BehaviorSubject(true);
-    const audioError = new BehaviorSubject<string | null>(null);
+    let isPlaying = true;
+    let audioError: string | null = null;
     const streamRetryTimer = createManagedTimer();
     const controller = new AudioStreamController({
-      isPlaying,
-      audioError,
+      getIsPlaying: () => isPlaying,
+      setIsPlaying: (value: boolean) => {
+        isPlaying = value;
+      },
+      setAudioError: (message: string | null) => {
+        audioError = message;
+      },
       streamRetryTimer,
       getCurrentStation: () => createStation(['https://primary', 'https://fallback']),
       getCurrentTrack: () => null,
@@ -116,17 +130,22 @@ describe('audio stream controller', () => {
     audio.dispatchEvent(new Event('error'));
     vi.runAllTimers();
 
-    expect(audioError.value).toBeNull();
+    expect(audioError).toBeNull();
     expect(streamRetryTimer.callback).toBeNull();
     expect(audio.src).toBe('');
   });
 
   it('surfaces a configuration error when a station has no stream URLs', () => {
-    const isPlaying = new BehaviorSubject(true);
-    const audioError = new BehaviorSubject<string | null>(null);
+    let isPlaying = true;
+    let audioError: string | null = null;
     const controller = new AudioStreamController({
-      isPlaying,
-      audioError,
+      getIsPlaying: () => isPlaying,
+      setIsPlaying: (value: boolean) => {
+        isPlaying = value;
+      },
+      setAudioError: (message: string | null) => {
+        audioError = message;
+      },
       streamRetryTimer: createManagedTimer(),
       getCurrentStation: () => createStation([]),
       getCurrentTrack: () => null,
@@ -138,8 +157,8 @@ describe('audio stream controller', () => {
     controller.setAudioElement(audio);
     controller.startStationStream(createStation([]));
 
-    expect(audioError.value).toBe('No stream URL is configured for this station.');
-    expect(isPlaying.value).toBe(false);
+    expect(audioError).toBe('No stream URL is configured for this station.');
+    expect(isPlaying).toBe(false);
     expect(audio.src).toBe('');
     expect(mock.load).toHaveBeenCalledTimes(1);
     expect(mock.play).not.toHaveBeenCalled();

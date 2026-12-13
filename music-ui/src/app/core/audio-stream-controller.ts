@@ -1,11 +1,11 @@
-import { BehaviorSubject } from 'rxjs';
 import { clearManagedTimer, ManagedTimer, scheduleManagedTimer } from '../services/managed-timer';
 import { Station } from '../shared/models/stations';
 import { Track } from '../shared/models/track';
 
 interface AudioStreamControllerOptions {
-  isPlaying: BehaviorSubject<boolean>;
-  audioError: BehaviorSubject<string | null>;
+  getIsPlaying: () => boolean;
+  setIsPlaying: (value: boolean) => void;
+  setAudioError: (message: string | null) => void;
   streamRetryTimer: ManagedTimer;
   getCurrentStation: () => Station;
   getCurrentTrack: () => Track | null;
@@ -79,7 +79,7 @@ export class AudioStreamController {
       return;
     }
 
-    this.options.audioError.next(null);
+    this.options.setAudioError(null);
     this.audioElement.src = initialStreamUrl;
     this.audioElement.load();
     this.audioElement.play().catch((err) => {
@@ -106,7 +106,7 @@ export class AudioStreamController {
     audio.addEventListener(
       'play',
       () => {
-        this.options.isPlaying.next(true);
+        this.options.setIsPlaying(true);
       },
       { signal },
     );
@@ -114,7 +114,7 @@ export class AudioStreamController {
     audio.addEventListener(
       'pause',
       () => {
-        this.options.isPlaying.next(false);
+        this.options.setIsPlaying(false);
       },
       { signal },
     );
@@ -163,7 +163,7 @@ export class AudioStreamController {
     }
 
     console.error(`Audio error: ${errorMessage}`);
-    this.options.audioError.next(errorMessage);
+    this.options.setAudioError(errorMessage);
     this.retryStream(audio);
   }
 
@@ -181,7 +181,7 @@ export class AudioStreamController {
 
     if (this.audioRetryCount >= this.maxAudioRetries) {
       console.error('Max audio retries reached');
-      this.options.audioError.next('Unable to connect to stream. Please try again later.');
+      this.options.setAudioError('Unable to connect to stream. Please try again later.');
       return;
     }
 
@@ -192,7 +192,7 @@ export class AudioStreamController {
     console.log(
       `Retrying stream (attempt ${this.audioRetryCount}/${this.maxAudioRetries}) in ${delay}ms`,
     );
-    this.options.audioError.next(
+    this.options.setAudioError(
       `Reconnecting... (attempt ${this.audioRetryCount}/${this.maxAudioRetries})`,
     );
 
@@ -207,7 +207,7 @@ export class AudioStreamController {
 
       this.syncPlaylistPlayabilityToCurrentTrack();
 
-      if (this.options.isPlaying.value) {
+      if (this.options.getIsPlaying()) {
         this.playAudioWithLogging(audio, 'Failed to resume playback:');
       }
     });
@@ -215,7 +215,7 @@ export class AudioStreamController {
 
   private handleStreamRecovered(): void {
     this.clearPendingRetry();
-    this.options.audioError.next(null);
+    this.options.setAudioError(null);
   }
 
   private clearPendingRetry(): void {
@@ -225,8 +225,8 @@ export class AudioStreamController {
   }
 
   private handleMissingStreamUrls(audio: HTMLAudioElement, clearSource: boolean): void {
-    this.options.audioError.next('No stream URL is configured for this station.');
-    this.options.isPlaying.next(false);
+    this.options.setAudioError('No stream URL is configured for this station.');
+    this.options.setIsPlaying(false);
     if (clearSource) {
       audio.removeAttribute('src');
       audio.load();
