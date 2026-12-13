@@ -75,10 +75,7 @@ export class AudioStreamController {
 
     const initialStreamUrl = station.streamUrls[0];
     if (!initialStreamUrl) {
-      this.options.audioError.next('No stream URL is configured for this station.');
-      this.options.isPlaying.next(false);
-      this.audioElement.removeAttribute('src');
-      this.audioElement.load();
+      this.handleMissingStreamUrls(this.audioElement, true);
       return;
     }
 
@@ -160,24 +157,9 @@ export class AudioStreamController {
 
   /** Converts native audio errors into a readable message and triggers stream recovery. */
   private handleAudioError(audio: HTMLAudioElement): void {
-    const error = audio.error;
-    let errorMessage = 'Stream error occurred';
-
-    if (error) {
-      switch (error.code) {
-        case AudioStreamController.mediaErrorAborted:
-          console.warn('Ignoring aborted audio request during stream transition');
-          return;
-        case AudioStreamController.mediaErrorNetwork:
-          errorMessage = 'Network error';
-          break;
-        case AudioStreamController.mediaErrorDecode:
-          errorMessage = 'Stream decode error';
-          break;
-        case AudioStreamController.mediaErrorSrcNotSupported:
-          errorMessage = 'Stream format not supported';
-          break;
-      }
+    const errorMessage = this.getAudioErrorMessage(audio.error?.code);
+    if (errorMessage === null) {
+      return;
     }
 
     console.error(`Audio error: ${errorMessage}`);
@@ -187,10 +169,9 @@ export class AudioStreamController {
 
   /** Retries the stream with exponential backoff and rotates through the fallback URLs. */
   private retryStream(audio: HTMLAudioElement): void {
-    const station = this.options.getCurrentStation();
-    if (station.streamUrls.length === 0) {
-      this.options.audioError.next('No stream URL is configured for this station.');
-      this.options.isPlaying.next(false);
+    const streamUrls = this.options.getCurrentStation().streamUrls;
+    if (streamUrls.length === 0) {
+      this.handleMissingStreamUrls(audio, false);
       return;
     }
 
@@ -217,26 +198,17 @@ export class AudioStreamController {
 
     scheduleManagedTimer(this.options.streamRetryTimer, delay, () => {
       this.retryPending = false;
-      this.currentStreamIndex = (this.currentStreamIndex + 1) % station.streamUrls.length;
-      const newUrl = station.streamUrls[this.currentStreamIndex];
+      this.currentStreamIndex = (this.currentStreamIndex + 1) % streamUrls.length;
+      const newUrl = streamUrls[this.currentStreamIndex];
 
       console.log(`Switching to stream: ${newUrl}`);
       audio.src = newUrl;
       audio.load();
 
-      const currentTrack = this.options.getCurrentTrack();
-      if (currentTrack) {
-        const updatedPlaylist = this.options.getPlaylist().map((track) => ({
-          ...track,
-          canPlay: track.schedule_id === currentTrack.schedule_id,
-        }));
-        this.options.setPlaylist(updatedPlaylist);
-      }
+      this.syncPlaylistPlayabilityToCurrentTrack();
 
       if (this.options.isPlaying.value) {
-        audio.play().catch((err) => {
-          console.error('Failed to resume playback:', err);
-        });
+        this.playAudioWithLogging(audio, 'Failed to resume playback:');
       }
     });
   }
@@ -250,5 +222,49 @@ export class AudioStreamController {
     clearManagedTimer(this.options.streamRetryTimer);
     this.audioRetryCount = 0;
     this.retryPending = false;
+  }
+
+  private handleMissingStreamUrls(audio: HTMLAudioElement, clearSource: boolean): void {
+    this.options.audioError.next('No stream URL is configured for this station.');
+    this.options.isPlaying.next(false);
+    if (clearSource) {
+      audio.removeAttribute('src');
+      audio.load();
+    }
+  }
+
+  private getAudioErrorMessage(errorCode: number | undefined): string | null {
+    switch (errorCode) {
+      case AudioStreamController.mediaErrorAborted:
+        console.warn('Ignoring aborted audio request during stream transition');
+        return null;
+      case AudioStreamController.mediaErrorNetwork:
+        return 'Network error';
+      case AudioStreamController.mediaErrorDecode:
+        return 'Stream decode error';
+      case AudioStreamController.mediaErrorSrcNotSupported:
+        return 'Stream format not supported';
+      default:
+        return 'Stream error occurred';
+    }
+  }
+
+  private syncPlaylistPlayabilityToCurrentTrack(): void {
+    const currentTrack = this.options.getCurrentTrack();
+    if (!currentTrack) {
+      return;
+    }
+
+    const updatedPlaylist = this.options.getPlaylist().map((track) => ({
+      ...track,
+      canPlay: track.schedule_id === currentTrack.schedule_id,
+    }));
+    this.options.setPlaylist(updatedPlaylist);
+  }
+
+  private playAudioWithLogging(audio: HTMLAudioElement, logPrefix: string): void {
+    audio.play().catch((err) => {
+      console.error(logPrefix, err);
+    });
   }
 }

@@ -11,7 +11,7 @@ import {
 import { Station, StationId, STATIONS } from '../shared/models/stations';
 import { Track } from '../shared/models/track';
 import { getTrackEndTimeFromNowMs } from './playlist-utils';
-import { PlaylistController } from './playlist-controller';
+import { MusicHost, PlaylistController } from './playlist-controller';
 
 @Injectable({
   providedIn: 'root',
@@ -41,18 +41,9 @@ export class MusicService implements OnDestroy {
   private streamRetryTimer: ManagedTimer = createManagedTimer();
   private playbackService = inject(PlaybackService);
 
-  // expose a small adapter used by PlaylistController to query audio playback state
-  public audioStreamController = {
-    getCurrentTime: () => this.playbackService.getCurrentTime(),
-    hasAudioElement: () => this.playbackService.hasAudioElement(),
-    setCurrentTime: (t: number) => this.playbackService.setCurrentTime(t),
-    play: () => this.playbackService.play(),
-    pause: () => this.playbackService.pause(),
-    isPaused: () => this.playbackService.isPaused(),
-  };
-
   // playlistController is responsible for fetching, normalization and scheduling
-  private playlistController!: import('./playlist-controller').PlaylistController;
+  private playlistController!: PlaylistController;
+  private playlistHost!: MusicHost;
 
   /** Registers visibility handling so timers can be reconciled when the tab resumes. */
   constructor() {
@@ -71,10 +62,9 @@ export class MusicService implements OnDestroy {
       setPlaylist: (playlist) => this.playlist.next(playlist),
     });
 
-    // instantiate playlist controller (delegates playlist fetching and scheduling)
-    this.playlistController = new PlaylistController(
-      this as unknown as import('./playlist-controller').MusicHost,
-    );
+    // instantiate playlist controller with an explicit host adapter
+    this.playlistHost = this.createPlaylistHost();
+    this.playlistController = new PlaylistController(this.playlistHost);
   }
 
   /** Binds the shared audio element to the service and starts the initial playlist fetch. */
@@ -233,4 +223,70 @@ export class MusicService implements OnDestroy {
     // Delegate timer reconciliation to playlist controller which centralizes scheduling behavior
     this.playlistController?.reconcileTimersOnVisibility();
   };
+
+  private createPlaylistHost(): MusicHost {
+    const host = {
+      http: this.http,
+      currentStation: this.currentStation,
+      playlist: this.playlist,
+      currentlyPlaying: this.currentlyPlaying,
+      timeUntilNextPollMs: this.timeUntilNextPollMs,
+      audioError: this.audioError,
+      getPlaylistTimer: this.getPlaylistTimer,
+      currentlyPlayingEndTimer: this.currentlyPlayingEndTimer,
+      lagTimer: this.lagTimer,
+      streamRetryTimer: this.streamRetryTimer,
+      lagCompensatedTrackIds: this.lagCompensatedTrackIds,
+      audioStreamController: {
+        getCurrentTime: () => this.playbackService.getCurrentTime(),
+      },
+      scheduleCurrentTrackAdvance: (ms: number) => this.scheduleCurrentTrackAdvance(ms),
+      cancelPlaylistRequest: () => this.cancelPlaylistRequest(),
+    };
+
+    return Object.defineProperties(host, {
+      lastPollingTimestamp: {
+        get: () => this.lastPollingTimestamp,
+        set: (value: number | null) => {
+          this.lastPollingTimestamp = value;
+        },
+      },
+      retryDelayMs: {
+        get: () => this.retryDelayMs,
+        set: (value: number) => {
+          this.retryDelayMs = value;
+        },
+      },
+      maxRetries: {
+        get: () => this.maxRetries,
+        set: (value: number) => {
+          this.maxRetries = value;
+        },
+      },
+      retryCount: {
+        get: () => this.retryCount,
+        set: (value: number) => {
+          this.retryCount = value;
+        },
+      },
+      currentlyPlayingRemainingMs: {
+        get: () => this.currentlyPlayingRemainingMs,
+        set: (value: number | null) => {
+          this.currentlyPlayingRemainingMs = value;
+        },
+      },
+      playlistRequestVersion: {
+        get: () => this.playlistRequestVersion,
+        set: (value: number) => {
+          this.playlistRequestVersion = value;
+        },
+      },
+      playlistRequestSubscription: {
+        get: () => this.playlistRequestSubscription,
+        set: (value: Subscription | null) => {
+          this.playlistRequestSubscription = value;
+        },
+      },
+    }) as unknown as MusicHost;
+  }
 }
